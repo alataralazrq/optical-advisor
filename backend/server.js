@@ -56,55 +56,46 @@ app.get('/granada-stock', async (req, res) => {
 
     const records = await getProducts();
 
-const firstProduct = records[0]?.Product || records[0] || {};
-const ps = firstProduct.ProductStock;
-const balance = firstProduct.product_store_balance;
+    const firstProduct =
+      records[0]?.Product || records[0] || {};
 
-return res.json({
-  connected: true,
-  recordCount: records.length,
-  productStockType: Array.isArray(ps) ? 'array' : typeof ps,
-  productStockKeys:
-    ps && typeof ps === 'object' ? Object.keys(ps) : [],
-  productStoreBalanceType: typeof balance,
-  productStoreBalanceKeys:
-    balance && typeof balance === 'object'
-      ? Object.keys(balance)
-      : []
-});
-
-    const products = records
-      .map(record => {
-        const p = record.Product || record;
-
-        const stock = (p.ProductStock || [])
-          .filter(s => String(s.store_id) === String(STORE))
-          .reduce(
-            (sum, s) => sum + Number(s.balance || 0),
-            0
-          );
-
-        return {
-          id: p.id,
-          name: p.name,
-          code: p.product_code,
-          price: p.unit_price,
-          category: p.ProductCategory?.map(c => c.name) || [],
-          stock
-        };
-      })
-      .filter(p => Number(p.stock) > 0);
+    const ps = firstProduct.ProductStock;
+    const balance = firstProduct.product_store_balance;
 
     res.json({
       connected: true,
       branch: 'Granada',
       storeId: STORE,
-      productsReturned: products.length,
-      products
+      recordCount: records.length,
+
+      firstProduct: {
+        id: firstProduct.id,
+        name: firstProduct.name,
+        code: firstProduct.product_code
+      },
+
+      productStockType:
+        Array.isArray(ps) ? 'array' : typeof ps,
+
+      productStockKeys:
+        Array.isArray(ps) && ps.length
+          ? Object.keys(ps[0])
+          : [],
+
+      productStockSample:
+        Array.isArray(ps)
+          ? ps.slice(0, 2)
+          : ps ?? null,
+
+      productStoreBalance: balance
+
     });
 
   } catch (error) {
-    console.error('Granada inventory error:', error.message);
+    console.error(
+      'Granada inventory error:',
+      error.message
+    );
 
     res.status(502).json({
       connected: false,
