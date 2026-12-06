@@ -57,7 +57,14 @@ app.get('/test-daftra', async (req, res) => {
     res.json({
       connected,
       daftraStatus: response.status,
-      productsReceived: connected ? data.data.length : 0
+
+productsReceived: connected ? data.data.length : 0,
+productFields: connected && data.data.length
+  ? Object.keys(data.data[0])
+  : [],
+nestedProductFields: connected && data.data[0]?.Product
+  ? Object.keys(data.data[0].Product)
+  : []
     });
 
   } catch (error) {
