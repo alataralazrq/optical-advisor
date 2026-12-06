@@ -12,28 +12,79 @@ app.use(express.json());
 
 const BASE = process.env.DAFTRA_BASE_URL;
 const KEY = process.env.DAFTRA_API_KEY;
-const BRANCH = process.env.DAFTRA_BRANCH_ID || '1';
-const STORE = process.env.DAFTRA_STORE_ID || '1';
+const BRANCH = '1';
+const STORE = '1';
 
 async function getProducts() {
-  const response = await fetch(
-    `${BASE}/api2/products/?limit=100&page=1&request_branch_id=${BRANCH}`,
-    {
+  const allProducts = new Map();
+
+  for (let page = 1; page <= 50; page++) {
+    const url =
+      `${BASE.replace(/\/+$/, '')}/api2/products/` +
+      `?limit=100&page=${page}&request_branch_id=${BRANCH}`;
+
+    const response = await fetch(url, {
       headers: {
         apikey: KEY,
         Accept: 'application/json'
       },
       redirect: 'error',
       signal: AbortSignal.timeout(20000)
-    }
-  );
+    });
 
-  if (!response.ok) {
-    throw new Error(`Daftra status: ${response.status}`);
+    if (!response.ok) {
+      throw new Error(`Daftra status: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!Array.isArray(result.data)) {
+      throw new Error('Invalid product response');
+    }
+
+    const records = result.data;
+
+    if (records.length === 0) {
+      return [...allProducts.values()];
+    }
+
+    let added = 0;
+
+    for (const record of records) {
+      const p = record.Product || record;
+
+      if (p.id && !allProducts.has(String(p.id))) {
+        allProducts.set(String(p.id), p);
+        added++;
+      }
+    }
+
+    if (added === 0) {
+      throw new Error('Pagination repeated');
+    }
+
+    if (records.length < 100) {
+      return [...allProducts.values()];
+    }
   }
 
-  const result = await response.json();
-  return result.data || [];
+  throw new Error('Pagination limit reached');
+}
+
+function normalizeStock(value) {
+  if (Array.isArray(value)) {
+    return value;
+  }
+
+  if (value && typeof value === 'object') {
+    if ('store_id' in value) {
+      return [value];
+    }
+
+    return Object.values(value);
+  }
+
+  return [];
 }
 
 app.get('/', (req, res) => {
@@ -56,50 +107,45 @@ app.get('/granada-stock', async (req, res) => {
 
     const records = await getProducts();
 
-    const firstProduct =
-      records[0]?.Product || records[0] || {};
+    const products = records
+      .map(p => {
+        const stock = normalizeStock(p.ProductStock)
+          .filter(s =>
+            s &&
+            String(s.store_id) === STORE &&
+            String(s.branch_id) === BRANCH
+          )
+          .reduce((sum, s) => {
+            const balance = Number(s.balance);
+            return sum +
+              (Number.isFinite(balance) ? balance : 0);
+          }, 0);
 
-    const ps = firstProduct.ProductStock;
-    const balance = firstProduct.product_store_balance;
+        return {
+          id: p.id,
+          name: String(p.name || '').trim(),
+          code: p.product_code,
+          price: p.unit_price,
+          stock
+        };
+      })
+      .filter(p => p.stock > 0);
 
     res.json({
       connected: true,
       branch: 'Granada',
       storeId: STORE,
-      recordCount: records.length,
-
-      firstProduct: {
-        id: firstProduct.id,
-        name: firstProduct.name,
-        code: firstProduct.product_code
-      },
-
-      productStockType:
-        Array.isArray(ps) ? 'array' : typeof ps,
-
-      productStockKeys:
-        Array.isArray(ps) && ps.length
-          ? Object.keys(ps[0])
-          : [],
-
-      productStockSample:
-        Array.isArray(ps)
-          ? ps.slice(0, 2)
-          : ps ?? null,
-
-      productStoreBalance: balance
-
+      totalScanned: records.length,
+      productsAvailable: products.length,
+      products
     });
 
   } catch (error) {
-    console.error(
-      'Granada inventory error:',
-      error.message
-    );
+    console.error('Inventory error:', error.message);
 
     res.status(502).json({
       connected: false,
-      message: error.message
+      message: 'Inventory retrieval failed'
     });
   }
 });
