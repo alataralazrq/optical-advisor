@@ -56,6 +56,23 @@ app.get('/granada-stock', async (req, res) => {
 
     const records = await getProducts();
 
+const firstProduct = records[0]?.Product || records[0] || {};
+const ps = firstProduct.ProductStock;
+const balance = firstProduct.product_store_balance;
+
+return res.json({
+  connected: true,
+  recordCount: records.length,
+  productStockType: Array.isArray(ps) ? 'array' : typeof ps,
+  productStockKeys:
+    ps && typeof ps === 'object' ? Object.keys(ps) : [],
+  productStoreBalanceType: typeof balance,
+  productStoreBalanceKeys:
+    balance && typeof balance === 'object'
+      ? Object.keys(balance)
+      : []
+});
+
     const products = records
       .map(record => {
         const p = record.Product || record;
