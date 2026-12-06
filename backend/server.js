@@ -59,9 +59,13 @@ app.get('/granada-stock', async (req, res) => {
     const products = records
       .map(record => {
         const p = record.Product || record;
+
         const stock = (p.ProductStock || [])
           .filter(s => String(s.store_id) === String(STORE))
-          .reduce((sum, s) => sum + Number(s.balance || 0), 0);
+          .reduce(
+            (sum, s) => sum + Number(s.balance || 0),
+            0
+          );
 
         return {
           id: p.id,
@@ -82,22 +86,12 @@ app.get('/granada-stock', async (req, res) => {
       products
     });
 
-} catch (error) {
-  console.error('Granada inventory error:', error.message);
+  } catch (error) {
+    console.error('Granada inventory error:', error.message);
 
-  res.status(502).json({
-    connected: false,
-    message: error.message
-  });
-}
-  console.error('Granada inventory error:', error.message);
-
-  res.status(502).json({
-    connected: false,
-    message: error.message
-  });
-}: false,
-      message: 'Could not retrieve inventory'
+    res.status(502).json({
+      connected: false,
+      message: error.message
     });
   }
 });
