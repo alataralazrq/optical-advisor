@@ -82,7 +82,14 @@ app.get('/granada-stock', async (req, res) => {
       products
     });
 
-  } catch } catch (error) {
+} catch (error) {
+  console.error('Granada inventory error:', error.message);
+
+  res.status(502).json({
+    connected: false,
+    message: error.message
+  });
+}
   console.error('Granada inventory error:', error.message);
 
   res.status(502).json({
