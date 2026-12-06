@@ -10,67 +10,82 @@ app.use(cors({
 
 app.use(express.json());
 
+const BASE = process.env.DAFTRA_BASE_URL;
+const KEY = process.env.DAFTRA_API_KEY;
+const BRANCH = process.env.DAFTRA_BRANCH_ID || '1';
+const STORE = process.env.DAFTRA_STORE_ID || '1';
+
+async function getProducts() {
+  const response = await fetch(
+    `${BASE}/api2/products/?limit=100&page=1&request_branch_id=${BRANCH}`,
+    {
+      headers: {
+        apikey: KEY,
+        Accept: 'application/json'
+      },
+      redirect: 'error',
+      signal: AbortSignal.timeout(20000)
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Daftra status: ${response.status}`);
+  }
+
+  const result = await response.json();
+  return result.data || [];
+}
+
 app.get('/', (req, res) => {
   res.json({
     status: 'ok',
     service: 'Optical Advisor',
     branch: 'Granada',
-    apiKeyConfigured: Boolean(process.env.DAFTRA_API_KEY)
+    apiKeyConfigured: Boolean(KEY)
   });
 });
 
-app.get('/test-daftra', async (req, res) => {
+app.get('/granada-stock', async (req, res) => {
   try {
-    const key = process.env.DAFTRA_API_KEY;
-    const base = process.env.DAFTRA_BASE_URL;
-
-    if (!key || !base) {
+    if (!BASE || !KEY) {
       return res.status(500).json({
         connected: false,
         message: 'Missing configuration'
       });
     }
 
-    const response = await fetch(
-      base.replace(/\/+$/, '') +
-      '/api2/products/?limit=1&page=1',
-      {
-        headers: {
-          apikey: key,
-          Accept: 'application/json'
-        },
-        redirect: 'error',
-        signal: AbortSignal.timeout(20000)
-      }
-    );
+    const records = await getProducts();
 
-    if (!response.ok) {
-      return res.status(502).json({
-        connected: false,
-        daftraStatus: response.status
-      });
-    }
+    const products = records
+      .map(record => {
+        const p = record.Product || record;
+        const stock = (p.ProductStock || [])
+          .filter(s => String(s.store_id) === String(STORE))
+          .reduce((sum, s) => sum + Number(s.balance || 0), 0);
 
-    const data = await response.json();
-    const connected = Array.isArray(data.data);
+        return {
+          id: p.id,
+          name: p.name,
+          code: p.product_code,
+          price: p.unit_price,
+          category: p.ProductCategory?.map(c => c.name) || [],
+          stock
+        };
+      })
+      .filter(p => Number(p.stock) > 0);
 
     res.json({
-      connected,
-      daftraStatus: response.status,
-
-productsReceived: connected ? data.data.length : 0,
-productFields: connected && data.data.length
-  ? Object.keys(data.data[0])
-  : [],
-nestedProductFields: connected && data.data[0]?.Product
-  ? Object.keys(data.data[0].Product)
-  : []
+      connected: true,
+      branch: 'Granada',
+      storeId: STORE,
+      productsReturned: products.length,
+      products
     });
 
   } catch (error) {
     res.status(502).json({
       connected: false,
-      message: 'Connection test failed'
+      message: 'Could not retrieve inventory'
     });
   }
 });
