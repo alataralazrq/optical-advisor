@@ -2,42 +2,24 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الإطار الأزرق | المستشار الذكي</title>
 <style>
-body {
-font-family: Arial,sans-serif;
-background:#f0f6ff;
-text-align:center;
-margin:0;
-color:#12365c;
-}
-header {
-background:#005bbb;
-color:white;
-padding:25px;
-}
-main {
-max-width:650px;
-margin:30px auto;
-padding:20px;
-}
-button {
-background:#005bbb;
-color:white;
-border:0;
-border-radius:12px;
-padding:18px;
-font-size:20px;
-width:100%;
-margin:10px 0;
-cursor:pointer;
-}
-video {
-width:100%;
-border-radius:15px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#edf4ff;color:#12365c;font-family:Arial,sans-serif;text-align:center}
+header{background:#005bbb;color:white;padding:25px}
+main{max-width:650px;margin:auto;padding:20px}
+button,select{width:100%;padding:15px;margin:7px 0;border-radius:12px;font-size:18px}
+button{background:#005bbb;color:white;border:0;cursor:pointer}
+select{background:white;color:#12365c;border:1px solid #ccd9eb}
+.stage{position:relative;width:100%;overflow:hidden;border-radius:16px;background:#dce8f8}
+video{display:block;width:100%;transform:scaleX(-1)}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.panel{background:white;padding:18px;border-radius:16px;margin:15px 0}
+#result{line-height:1.8}
+small{color:#526780}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js"></script>
 </head>
 <body>
 <header>
@@ -46,29 +28,158 @@ border-radius:15px;
 </header>
 <main>
 <h2>مرحباً بك في فرع غرناطة</h2>
-<p>اكتشف النظارة المناسبة لك</p>
-<button onclick="startCamera()">📷 تشغيل الكاميرا</button>
-<video id="camera" autoplay playsinline></video>
-<button onclick="alert('سيتم تفعيل الترشيح الذكي في المرحلة التالية')">
-اختيار النظارة المناسبة
-</button>
-<button onclick="alert('سيتم تفعيل المنتجات بعد ربط المخزون')">
-استعراض النظارات المتوفرة
-</button>
-<p>نسخة تجريبية</p>
+<p>اكتشف الإطار المناسب لملامح وجهك</p>
+<button onclick="startCamera()">تشغيل الكاميرا</button>
+<div class="stage">
+<video id="camera" autoplay playsinline muted></video>
+<canvas id="overlay"></canvas>
+</div>
+<button onclick="stopCamera()">إيقاف الكاميرا</button>
+<div class="panel">
+<h3>مستشارك الشخصي</h3>
+<button onclick="analyze()">تحليل شكل الوجه</button>
+<div id="result" aria-live="polite">شغّل الكاميرا وانظر للأمام</div>
+</div>
+<div class="panel">
+<h3>جرب النظارات افتراضياً</h3>
+<select id="style">
+<option value="none">اختر شكل النظارة</option>
+<option value="round">دائرية</option>
+<option value="square">مستطيلة</option>
+<option value="oval">بيضاوية</option>
+</select>
+<select id="color">
+<option value="#111111">أسود</option>
+<option value="#005bbb">أزرق</option>
+<option value="#ad813c">ذهبي</option>
+</select>
+</div>
+<button onclick="alert('لم يتم ربط مخزون دفترة بعد')">استعراض النظارات المتوفرة</button>
+<small>نسخة تجريبية - الترشيحات تقديرية والإطارات المعروضة ليست منتجات فعلية. معالجة الكاميرا داخل المتصفح دون حفظ الصور في هذا التطبيق.</small>
 </main>
 <script>
+const video=document.getElementById('camera');
+const canvas=document.getElementById('overlay');
+const ctx=canvas.getContext('2d');
+const result=document.getElementById('result');
+let stream=null,mesh=null,points=null,running=false;
+let generation=0;
+function distance(a,b){
+return Math.hypot((a.x-b.x)*canvas.width,(a.y-b.y)*canvas.height);
+}
 async function startCamera(){
-try {
-document.getElementById('camera').srcObject =
-await navigator.mediaDevices.getUserMedia({
-video:{facingMode:'user'},
-audio:false
+if(running)return;
+running=true;
+const token=++generation;
+try{
+stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+if(token!==generation){
+stream.getTracks().forEach(t=>t.stop());
+stream=null;
+return;
+}
+video.srcObject=stream;
+await video.play();
+if(!mesh){
+mesh=new FaceMesh({
+locateFile:file=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/'+file
 });
-} catch(e){
-alert('يرجى السماح باستخدام الكاميرا');
+mesh.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:0.6,minTrackingConfidence:0.6});
+mesh.onResults(data=>{
+if(!running)return;
+points=data.multiFaceLandmarks?.[0]||null;
+draw();
+});
+}
+async function frame(){
+if(!running||token!==generation)return;
+try{
+if(video.readyState>=2)await mesh.send({image:video});
+}catch(e){
+stopCamera();
+result.textContent='تعذر تشغيل تحليل الوجه. أعد المحاولة.';
+return;
+}
+requestAnimationFrame(frame);
+}
+frame();
+result.textContent='انظر مباشرة إلى الكاميرا';
+}catch(e){
+stopCamera();
+result.textContent='تعذر تشغيل الكاميرا أو مكتبة التحليل. تحقق من الإذن والاتصال.';
 }
 }
+function stopCamera(){
+running=false;
+generation++;
+if(stream)stream.getTracks().forEach(t=>t.stop());
+stream=null;
+video.srcObject=null;
+points=null;
+ctx.clearRect(0,0,canvas.width,canvas.height);
+result.textContent='الكاميرا متوقفة';
+}
+function analyze(){
+if(!points){
+result.textContent='لم يتم رصد الوجه. شغّل الكاميرا وانظر للأمام.';
+return;
+}
+const length=distance(points[10],points[152]);
+const width=distance(points[234],points[454]);
+const jaw=distance(points[172],points[397]);
+const ratio=length/width;
+let shape,advice;
+if(ratio>1.55){
+shape='مستطيل أو طويل';
+advice='إطارات عريضة أو دائرية';
+}else if(ratio<1.25){
+shape='دائري أو مربع';
+advice='إطارات مستطيلة أو بيضاوية';
+}else if(jaw/width<0.72){
+shape='يميل إلى القلبي';
+advice='إطارات خفيفة أو بيضاوية';
+}else{
+shape='يميل إلى البيضاوي';
+advice='إطارات مستطيلة أو دائرية';
+}
+result.textContent='شكل الوجه التقديري: '+shape+' | نقترح تجربة '+advice;
+}
+function draw(){
+canvas.width=video.videoWidth||640;
+canvas.height=video.videoHeight||480;
+ctx.clearRect(0,0,canvas.width,canvas.height);
+const style=document.getElementById('style').value;
+if(!points||style==='none')return;
+function xy(p){
+return {x:(1-p.x)*canvas.width,y:p.y*canvas.height};
+}
+const a=xy(points[468]||points[159]);
+const b=xy(points[473]||points[386]);
+const d=Math.hypot(a.x-b.x,a.y-b.y);
+const angle=Math.atan2(b.y-a.y,b.x-a.x);
+ctx.save();
+ctx.translate((a.x+b.x)/2,(a.y+b.y)/2);
+ctx.rotate(angle);
+ctx.strokeStyle=document.getElementById('color').value;
+ctx.lineWidth=Math.max(3,d*0.045);
+ctx.lineJoin='round';
+const w=d*0.78,h=d*0.55;
+for(const x of [-d/2,d/2]){
+ctx.beginPath();
+if(style==='square'){
+ctx.roundRect(x-w/2,-h/2,w,h,h*0.16);
+}else{
+ctx.ellipse(x,0,w/2,style==='round'?w/2:h/2,0,0,Math.PI*2);
+}
+ctx.stroke();
+}
+ctx.beginPath();
+ctx.moveTo(-d/2+w/2,0);
+ctx.lineTo(d/2-w/2,0);
+ctx.stroke();
+ctx.restore();
+}
+window.addEventListener('pagehide',stopCamera);
 </script>
 </body>
 </html>
