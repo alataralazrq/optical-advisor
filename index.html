@@ -233,5 +233,217 @@ statusText.textContent='ابدأ جلسة جديدة بتشغيل الكامير
 
 window.addEventListener('pagehide',resetSession);
 </script>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js"></script>
+
+<script>
+let mesh = null;
+let angle = 0;
+let analyzedSession = -1;
+let analyzing = false;
+
+const oldDraw = draw;
+const oldReset = resetSession;
+
+const faceNames = {
+ round: 'دائري',
+ square: 'مربع',
+ oval: 'بيضاوي',
+ long: 'طويل'
+};
+
+async function autoAnalyze(){
+ if(!ready || analyzing) return;
+
+ const current = session;
+ analyzing = true;
+ analyzedSession = current;
+
+ statusText.textContent =
+ 'جاري تحليل ملامح الوجه تلقائياً...';
+
+ try{
+ if(!mesh){
+ mesh = new FaceMesh({
+ locateFile: file =>
+ 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/' + file
+ });
+
+ mesh.setOptions({
+ maxNumFaces: 1,
+ refineLandmarks: true,
+ minDetectionConfidence: 0.6,
+ minTrackingConfidence: 0.6
+ });
+ }
+
+ mesh.onResults(results => {
+ if(current !== session || !ready) return;
+
+ const points = results.multiFaceLandmarks?.[0];
+
+ if(!points){
+ statusText.textContent =
+ 'لم يتم تحديد الوجه. أعد التصوير بإضاءة جيدة أو اضبط النظارة يدوياً.';
+ return;
+ }
+
+ const w = original.width;
+ const h = original.height;
+
+ const distance = (a,b) => Math.hypot(
+ (a.x-b.x)*w,
+ (a.y-b.y)*h
+ );
+
+ let a = points[468];
+ let b = points[473];
+
+ if(a.x > b.x) [a,b] = [b,a];
+
+ px = (a.x+b.x)/2;
+ py = (a.y+b.y)/2;
+
+ angle = Math.atan2(
+ (b.y-a.y)*h,
+ (b.x-a.x)*w
+ );
+
+ const eyeDistance = distance(a,b);
+
+ const size = Math.max(10,
+ Math.min(95, eyeDistance/0.54/w*100));
+
+ const sizeInput = document.getElementById('size');
+ sizeInput.min = 10;
+ sizeInput.max = 95;
+ sizeInput.value = size;
+
+ const faceWidth = distance(points[234],points[454]);
+ const faceHeight = distance(points[10],points[152]);
+ const jawWidth = distance(points[172],points[397]);
+
+ const ratio = faceHeight/faceWidth;
+ const jawRatio = jawWidth/faceWidth;
+
+ let face = 'oval';
+
+ if(ratio > 1.55){
+ face = 'long';
+ }else if(ratio < 1.30){
+ face = jawRatio > 0.80 ? 'square' : 'round';
+ }
+
+ document.getElementById('face').value = face;
+
+ recommend();
+
+ const result = document.getElementById('result');
+
+ result.textContent =
+ 'شكل وجهك التقديري: ' + faceNames[face] +
+ ' — ' + result.textContent;
+
+ const shape = document.getElementById('shape');
+
+ if(shape.value === 'none'){
+ shape.value = face === 'round' ? 'square' :
+ face === 'square' ? 'round' : 'oval';
+ }
+
+ statusText.textContent =
+ 'تم تحليل الوجه وضبط النظارة تلقائياً';
+
+ draw();
+ });
+
+ await mesh.send({image: original});
+
+ }catch(e){
+ if(current === session){
+ statusText.textContent =
+ 'تعذر التحليل التلقائي. يمكنك استخدام الضبط اليدوي.';
+ }
+ console.error(e);
+ }finally{
+ analyzing = false;
+ }
+}
+
+draw = function(){
+ if(!ready) return;
+
+ photo.width = original.width;
+ photo.height = original.height;
+
+ ctx.drawImage(original,0,0);
+
+ const shape = document.getElementById('shape').value;
+
+ if(shape !== 'none'){
+ const total = photo.width *
+ Number(document.getElementById('size').value)/100;
+
+ const w = total*.43;
+ const h = shape === 'round' ? w : w*.65;
+ const d = total*.54;
+
+ ctx.save();
+
+ ctx.translate(photo.width*px,photo.height*py);
+ ctx.rotate(angle);
+
+ ctx.strokeStyle =
+ document.getElementById('color').value;
+
+ ctx.lineWidth = Math.max(3,total*.025);
+
+ for(const x of [-d/2,d/2]){
+ ctx.beginPath();
+
+ if(shape === 'square'){
+ ctx.roundRect(x-w/2,-h/2,w,h,h*.15);
+ }else{
+ ctx.ellipse(x,0,w/2,h/2,0,0,Math.PI*2);
+ }
+
+ ctx.stroke();
+ }
+
+ ctx.beginPath();
+ ctx.moveTo(-d/2+w/2,0);
+ ctx.lineTo(d/2-w/2,0);
+ ctx.stroke();
+
+ ctx.restore();
+ }
+
+ if(analyzedSession !== session && !analyzing){
+ autoAnalyze();
+ }
+};
+
+resetSession = function(){
+ angle = 0;
+ analyzedSession = -1;
+ oldReset();
+};
+
+const analysisButton = document.createElement('button');
+
+analysisButton.textContent = 'تحليل الوجه تلقائياً';
+
+analysisButton.onclick = function(){
+ if(!ready){
+ alert('يرجى التقاط صورة الوجه أولاً');
+ return;
+ }
+ autoAnalyze();
+};
+
+document.getElementById('face').before(analysisButton);
+
+</script>
+
 </body>
 </html>
