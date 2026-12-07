@@ -874,6 +874,45 @@ document.addEventListener(
 );
 
 </script>
+<style>
+#screen-welcome .welcome-content {
+  gap: clamp(12px, 3dvh, 30px);
+}
 
+#screen-welcome .welcome-brand {
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.19em;
+  font-size: clamp(19px, 4vw, 34px);
+}
+
+#screen-welcome .welcome-logo {
+  width: clamp(140px, 38vw, 250px);
+  max-height: 24dvh;
+  object-fit: contain;
+  border-radius: 0;
+}
+
+#screen-welcome .welcome-content h1 {
+  font-family: 'Cairo', sans-serif;
+  font-size: clamp(36px, 8vw, 76px);
+  font-weight: 900;
+  line-height: 1.4;
+}
+
+#screen-welcome .welcome-content p {
+  font-family: 'Cairo', sans-serif;
+  font-size: clamp(19px, 4.5vw, 36px);
+  color: #FFFFFF !important;
+}
+
+#screen-welcome .welcome-start {
+  width: min(90%, 600px);
+  font-size: clamp(24px, 5vw, 38px);
+  font-weight: 800;
+  background: #F5FCFF !important;
+  color: #102C80 !important;
+}
+</style>
 </body>
 </html>
