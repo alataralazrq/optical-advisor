@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#164BC5">
+
 <title>مستشار الإطار الأزرق الذكي</title>
 
 <link rel="stylesheet" href="style.css">
@@ -17,307 +18,476 @@
 <style>
 
 [hidden] {
-  display: none !important;
+  display:none !important;
 }
 
 body:has(#screen-welcome.active:not([hidden])) {
-  margin: 0 !important;
-  padding: 0 !important;
-  background: #102C80 !important;
-  overflow: hidden;
+  margin:0 !important;
+  padding:0 !important;
+  background:#102C80 !important;
+  overflow:hidden;
 }
 
 body:has(#screen-welcome.active:not([hidden])) > header,
 body:has(#screen-welcome.active:not([hidden])) > footer,
 body:has(#screen-welcome.active:not([hidden])) .progress-track {
-  display: none !important;
+  display:none !important;
 }
 
 body:has(#screen-welcome.active:not([hidden])) > main {
-  margin: 0 !important;
-  padding: 0 !important;
-  width: 100% !important;
-  max-width: none !important;
+  margin:0 !important;
+  padding:0 !important;
+  width:100% !important;
+  max-width:none !important;
 }
 
 #screen-welcome.active:not([hidden]) {
-  position: relative;
-  isolation: isolate;
-  box-sizing: border-box;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  overflow: hidden !important;
-  background: #102C80 !important;
+  position:relative;
+  isolation:isolate;
+  box-sizing:border-box;
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  max-width:none;
+  height:100dvh;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  overflow:hidden !important;
+  background:#102C80 !important;
 }
 
 #screen-welcome::before,
 #screen-welcome::after {
-  display: none !important;
+  display:none !important;
 }
 
 #screen-welcome .welcome-content {
-  position: relative !important;
-  display: block !important;
-  width: min(100vw, 75dvh) !important;
-  max-width: none !important;
-  aspect-ratio: 3 / 4;
-  background: url('welcome.webp') center / 100% 100% no-repeat;
+  position:relative !important;
+  display:block !important;
+  width:min(100vw,75dvh) !important;
+  max-width:none !important;
+  aspect-ratio:3 / 4;
+  background:url('welcome.webp') center / 100% 100% no-repeat;
 }
 
 #screen-welcome .welcome-content > :not(.welcome-start) {
-  display: none !important;
+  display:none !important;
 }
 
 #screen-welcome .welcome-start {
-  position: absolute !important;
-  top: 69.4% !important;
-  left: 10.4% !important;
-  width: 79.2% !important;
-  height: 14% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  opacity: 0 !important;
-  cursor: pointer;
+  position:absolute !important;
+  top:69.4% !important;
+  left:10.4% !important;
+  width:79.2% !important;
+  height:14% !important;
+  margin:0 !important;
+  padding:0 !important;
+  opacity:0 !important;
+  cursor:pointer;
 }
 
 .privacy-panel {
-  background: #F3F6FA;
-  border: 1px solid #DCE5F0;
-  border-radius: 18px;
-  padding: 18px;
-  margin: 18px 0;
-  text-align: right;
+  background:#F3F6FA;
+  border:1px solid #DCE5F0;
+  border-radius:18px;
+  padding:18px;
+  margin:18px 0;
+  text-align:right;
 }
 
 .privacy-panel h3 {
-  color: #164BC5;
-  margin: 0 0 10px;
+  color:#164BC5;
+  margin:0 0 10px;
 }
 
 .privacy-panel p {
-  font-size: 15px;
-  line-height: 1.9;
-  color: #334155;
+  font-size:15px;
+  line-height:1.9;
+  color:#334155;
 }
 
 .consent-label {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  line-height: 1.9;
-  font-weight: 600;
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  line-height:1.9;
+  font-weight:600;
 }
 
 .consent-label input {
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  margin-top: 5px;
-  accent-color: #164BC5;
+  flex-shrink:0;
+  width:22px;
+  height:22px;
+  margin-top:5px;
+  accent-color:#164BC5;
 }
 
 .analysis-panel {
-  background: #F3F6FA;
-  border: 1px solid #DCE5F0;
-  border-radius: 18px;
-  padding: 16px;
-  margin-bottom: 16px;
+  background:#F3F6FA;
+  border:1px solid #DCE5F0;
+  border-radius:14px;
+  padding:12px;
+  margin-bottom:12px;
+}
+
+.analysis-panel p {
+  margin:5px 0;
 }
 
 #faceResult {
-  color: #164BC5;
-  font-size: 21px;
+  color:#164BC5;
+  font-size:19px;
+  margin:8px 0;
 }
 
 #analysisStatus {
-  font-size: 14px;
+  font-size:14px;
 }
 
 #recommendation {
-  line-height: 1.8;
+  line-height:1.7;
+  font-size:14px;
 }
 
 #screen-tryon .stage {
-  margin: 12px auto;
-  width: 100%;
-  max-width: 560px;
+  margin:10px auto;
+  width:100%;
+  max-width:520px;
 }
 
 #photo {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 16px;
+  display:block;
+  width:100%;
+  height:auto;
+  border-radius:16px;
+  cursor:crosshair;
 }
 
 .tryon-action {
-  display: block;
-  width: 100%;
-  max-width: 560px;
-  margin: 18px auto;
-  padding: 17px;
-  font-size: 18px;
-  border-radius: 14px;
+  display:block;
+  width:100%;
+  max-width:560px;
+  margin:14px auto;
+  padding:15px;
+  font-size:17px;
+  border-radius:14px;
 }
 
 .frame-type-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0,1fr));
-  gap: 10px;
-  margin: 16px 0;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+  margin:12px 0;
 }
 
 .frame-type-button {
-  background: #FFFFFF;
-  border: 1px solid #DCE5F0;
-  border-radius: 14px;
-  padding: 12px 6px;
-  color: #081D36;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
+  background:#FFFFFF;
+  border:1px solid #DCE5F0;
+  border-radius:12px;
+  padding:8px 4px;
+  color:#081D36;
+  font:inherit;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  min-width:0;
 }
 
 .frame-type-button img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 2 / 1;
-  object-fit: contain;
-  margin-bottom: 8px;
+  display:block;
+  width:100%;
+  aspect-ratio:2 / 1;
+  object-fit:contain;
+  margin-bottom:5px;
 }
 
 .frame-type-button.selected {
-  border: 2px solid #164BC5;
-  background: #EDF4FF;
-  color: #164BC5;
+  border:2px solid #164BC5;
+  background:#EDF4FF;
+  color:#164BC5;
 }
 
 #frameList {
-  display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 12px;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
 }
 
 #frameList .frame-card {
-  min-width: 0;
-  padding: 12px;
-  border-radius: 14px;
-  background: #FFFFFF;
-  border: 1px solid #DCE5F0;
-  cursor: pointer;
+  min-width:0;
+  padding:8px;
+  border-radius:12px;
+  background:#FFFFFF;
+  border:1px solid #DCE5F0;
+  cursor:pointer;
 }
 
 #frameList .frame-card.selected {
-  border: 2px solid #164BC5;
-  background: #EDF4FF;
+  border:2px solid #164BC5;
+  background:#EDF4FF;
 }
 
 #frameList .frame-card img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 1;
-  object-fit: contain;
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:2 / 1;
+  object-fit:contain;
 }
 
 #frameList .frame-card strong {
-  display: block;
-  font-size: 15px;
-  color: #081D36;
+  display:block;
+  font-size:13px;
+  line-height:1.5;
+  color:#081D36;
+}
+
+#frameList .frame-card small {
+  font-size:11px;
+  line-height:1.5;
+}
+
+#frameCount {
+  font-size:13px;
+  color:#64748B;
+  margin:8px 0;
 }
 
 .simple-customization {
-  background: #FFFFFF;
-  border: 1px solid #DCE5F0;
-  border-radius: 18px;
-  padding: 18px;
-  margin: 16px 0;
+  background:#FFFFFF;
+  border:1px solid #DCE5F0;
+  border-radius:16px;
+  padding:14px;
+  margin:12px 0;
 }
 
 .simple-customization h2 {
-  color: #081D36;
-  margin-bottom: 14px;
+  color:#081D36;
+  margin:0 0 12px;
+  font-size:20px;
+}
+
+.simple-customization h3 {
+  font-size:16px;
+  color:#164BC5;
 }
 
 .simple-customization label {
-  display: block;
-  font-weight: 700;
-  margin: 12px 0 8px;
+  display:block;
+  font-weight:700;
+  margin:12px 0 8px;
 }
 
 .simple-customization select {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #CBD5E1;
-  border-radius: 10px;
-  background: white;
-  color: #081D36;
-  font: inherit;
+  width:100%;
+  padding:12px;
+  border:1px solid #CBD5E1;
+  border-radius:10px;
+  background:white;
+  color:#081D36;
+  font:inherit;
 }
 
 .color-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 8px 0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  padding:8px 2px;
 }
 
 .color-option {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid #CBD5E1;
-  cursor: pointer;
+  width:34px !important;
+  height:34px !important;
+  min-width:34px !important;
+  min-height:34px !important;
+  padding:0 !important;
+  border-radius:50% !important;
+  border:1px solid #CBD5E1;
+  cursor:pointer;
 }
 
 .color-option.selected {
-  outline: 2px solid #164BC5;
-  outline-offset: 3px;
+  outline:2px solid #164BC5;
+  outline-offset:3px;
+}
+
+#lensColorOptions .color-option {
+  width:38px !important;
+  height:30px !important;
+  min-width:38px !important;
+  min-height:30px !important;
+  border-radius:9px !important;
 }
 
 .position-controls {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0;
+  direction:ltr;
+  display:grid;
+  grid-template-columns:repeat(3,40px);
+  grid-template-rows:repeat(2,40px);
+  justify-content:center;
+  gap:4px;
+  margin:6px auto 10px;
 }
 
 .position-controls button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 8px;
+  width:40px !important;
+  height:40px !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  padding:0 !important;
+  margin:0 !important;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:21px !important;
+  line-height:1;
+  color:#164BC5;
+  background:#EDF4FF;
+  border:1px solid #C8D8F5;
+  border-radius:9px;
+}
+
+.position-controls button:nth-child(1) {
+  grid-column:2;
+  grid-row:1;
+}
+
+.position-controls button:nth-child(2) {
+  grid-column:2;
+  grid-row:2;
+}
+
+.position-controls button:nth-child(3) {
+  grid-column:1;
+  grid-row:2;
+}
+
+.position-controls button:nth-child(4) {
+  grid-column:3;
+  grid-row:2;
+}
+
+.position-controls button:active {
+  background:#164BC5;
+  color:white;
 }
 
 .virtual-note {
-  font-size: 13px;
-  line-height: 1.8;
-  color: #64748B;
-  text-align: center;
+  font-size:12px;
+  line-height:1.8;
+  color:#64748B;
+  text-align:center;
 }
 
-@media (max-width: 700px) {
+#deliveryPanel {
+  background:#F3F6FA;
+  border:1px solid #DCE5F0;
+  border-radius:16px;
+  padding:16px;
+  margin:16px 0;
+}
+
+#deliveryPanel h2 {
+  color:#164BC5;
+  font-size:20px;
+  margin:0 0 12px;
+}
+
+#deliveryPanel p {
+  font-size:14px;
+  line-height:1.8;
+}
+
+#deliveryPanel > label:not(.consent-label) {
+  display:block;
+  font-weight:700;
+  margin:12px 0 8px;
+}
+
+#customerPhone {
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  padding:14px;
+  border:1px solid #CBD5E1;
+  border-radius:12px;
+  background:white;
+  color:#081D36;
+  font-size:19px;
+  text-align:center;
+  letter-spacing:1px;
+}
+
+#deliveryPanel .consent-label {
+  font-size:13px;
+  margin:14px 0;
+}
+
+#shareChoice,
+#copyChoice {
+  display:block;
+  width:100%;
+  margin:10px 0;
+  padding:13px;
+  border-radius:12px;
+}
+
+#deliveryStatus {
+  color:#164BC5;
+  font-weight:600;
+}
+
+#selection {
+  padding:14px;
+  border-radius:16px;
+}
+
+#selection p {
+  margin:0;
+  padding:9px 4px;
+  border-bottom:1px solid #E2E8F0;
+  font-size:14px;
+}
+
+#selection p:last-child {
+  border-bottom:0;
+}
+
+@media (max-width:700px) {
+
   .frame-type-grid {
-    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:5px;
+  }
+
+  .frame-type-button {
+    font-size:12px;
+    padding:6px 2px;
   }
 
   #frameList {
-    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
   }
 
   .privacy-panel,
   .simple-customization {
-    padding: 14px;
+    padding:12px;
   }
+
+  #screen-tryon h1 {
+    font-size:22px;
+  }
+
+  #screen-tryon .stage {
+    max-width:440px;
+  }
+
 }
 
 </style>
@@ -332,6 +502,7 @@ body:has(#screen-welcome.active:not([hidden])) > main {
       <p>THE BLUE FRAME</p>
     </div>
   </div>
+
   <p>مستشارك الذكي لاختيار النظارات</p>
 </header>
 
@@ -376,6 +547,7 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 <section id="screen-group" class="screen" hidden>
 
   <h1>اختر فئتك</h1>
+
   <p>إطلالة تناسب شخصيتك</p>
 
   <div class="category-grid">
@@ -411,10 +583,12 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   </div>
 
   <div class="navigation">
+
     <button class="outline-button"
       onclick="Advisor.back()">
       رجوع
     </button>
+
   </div>
 
 </section>
@@ -432,10 +606,12 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   <div id="categoryList" class="category-grid"></div>
 
   <div class="navigation">
+
     <button class="outline-button"
       onclick="Advisor.back()">
       رجوع
     </button>
+
   </div>
 
 </section>
@@ -499,13 +675,15 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 
     <button class="secondary-button"
       id="startCameraButton"
-      onclick="Advisor.startCamera()">
+      onclick="Advisor.startCamera()"
+      disabled>
       تشغيل الكاميرا
     </button>
 
     <button class="primary-button"
       id="captureButton"
-      onclick="Advisor.capture()">
+      onclick="Advisor.capture()"
+      disabled>
       التقاط الصورة
     </button>
 
@@ -530,7 +708,9 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   </div>
 
   <div class="stage">
+
     <canvas id="photo"></canvas>
+
   </div>
 
   <div id="positionPanel" hidden>
@@ -580,32 +760,44 @@ body:has(#screen-welcome.active:not([hidden])) > main {
         class="frame-type-button"
         data-type="metal"
         onclick="Advisor.chooseFrameType('metal')">
+
         <img id="typePreviewMetal" alt="إطار معدن">
+
         معدن
+
       </button>
 
       <button
         class="frame-type-button"
         data-type="plastic"
         onclick="Advisor.chooseFrameType('plastic')">
+
         <img id="typePreviewPlastic" alt="إطار بلاستيك">
+
         بلاستيك
+
       </button>
 
       <button
         class="frame-type-button"
         data-type="rimless"
         onclick="Advisor.chooseFrameType('rimless')">
+
         <img id="typePreviewRimless" alt="ريملس">
+
         ريملس
+
       </button>
 
       <button
         class="frame-type-button"
         data-type="half"
         onclick="Advisor.chooseFrameType('half')">
+
         <img id="typePreviewHalf" alt="هاف فريم">
+
         هاف فريم
+
       </button>
 
     </div>
@@ -626,7 +818,7 @@ body:has(#screen-welcome.active:not([hidden])) > main {
     <h3 id="selectedFrame"></h3>
 
     <label for="frameShape">
-      شكل الإطار
+      تصميم النظارة
     </label>
 
     <select
@@ -652,7 +844,9 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   <div hidden>
 
     <select id="frameMaterial"></select>
+
     <select id="frameFinish"></select>
+
     <select id="frameLens"></select>
 
     <input type="range"
@@ -676,7 +870,9 @@ body:has(#screen-welcome.active:not([hidden])) > main {
       value="1">
 
     <select id="materialFilter"></select>
+
     <select id="shapeFilter"></select>
+
     <input type="checkbox" id="includeUnisex">
 
   </div>
@@ -713,8 +909,11 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 <!-- LEGACY SCREEN -->
 
 <section id="screen-budget" class="screen" hidden>
+
   <p id="budgetStatus"></p>
+
   <div id="budgetList"></div>
+
 </section>
 
 <!-- SUMMARY -->
@@ -738,6 +937,66 @@ body:has(#screen-welcome.active:not([hidden])) > main {
     <p>
       توجه إلى البائع لمساعدتك في اختيار
       النظارة الفعلية الأقرب لتفضيلاتك.
+    </p>
+
+  </div>
+
+  <!-- CUSTOMER DELIVERY -->
+
+  <div id="deliveryPanel">
+
+    <h2>احتفظ باختيارك</h2>
+
+    <p>
+      اختياري: افتح رسالة واتساب جاهزة إلى رقم جوالك.
+      يتطلب الإرسال تأكيداً من حساب واتساب المتصل بالجهاز.
+    </p>
+
+    <label for="customerPhone">
+      رقم الجوال السعودي
+    </label>
+
+    <input
+      id="customerPhone"
+      type="tel"
+      inputmode="tel"
+      autocomplete="off"
+      dir="ltr"
+      placeholder="05XXXXXXXX"
+      maxlength="18">
+
+    <label class="consent-label">
+
+      <input
+        id="deliveryConsent"
+        type="checkbox">
+
+      <span>
+        أوافق على استخدام رقم الجوال لمشاركة تفاصيل
+        اختياري عبر واتساب فقط، دون صورة الوجه.
+      </span>
+
+    </label>
+
+    <button
+      type="button"
+      class="primary-button"
+      id="shareChoice">
+      فتح رسالة واتساب
+    </button>
+
+    <button
+      type="button"
+      class="outline-button"
+      id="copyChoice">
+      نسخ الاختيار للبائع
+    </button>
+
+    <p id="deliveryStatus" role="status"></p>
+
+    <p class="virtual-note">
+      يمكنك تخطي هذه الخطوة والتوجه للبائع مباشرة.
+      الإرسال إلى دفترة غير متاح حالياً.
     </p>
 
   </div>
@@ -779,7 +1038,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
   function fillSelect(id,items,allLabel){
 
-    const select = document.getElementById(id);
+    const select=document.getElementById(id);
 
     if(!select || !items) return;
 
@@ -787,10 +1046,11 @@ document.addEventListener('DOMContentLoaded',function(){
 
     if(allLabel){
 
-      const option = document.createElement('option');
+      const option=document.createElement('option');
 
-      option.value = '';
-      option.textContent = allLabel;
+      option.value='';
+
+      option.textContent=allLabel;
 
       select.appendChild(option);
 
@@ -798,10 +1058,11 @@ document.addEventListener('DOMContentLoaded',function(){
 
     items.forEach(item=>{
 
-      const option = document.createElement('option');
+      const option=document.createElement('option');
 
-      option.value = item.id ?? item.value;
-      option.textContent = item.name;
+      option.value=item.id ?? item.value;
+
+      option.textContent=item.name;
 
       select.appendChild(option);
 
@@ -809,11 +1070,30 @@ document.addEventListener('DOMContentLoaded',function(){
 
   }
 
-  fillSelect('frameShape',FrameLibrary.shapes);
-  fillSelect('frameMaterial',FrameLibrary.materials);
-  fillSelect('frameColor',FrameLibrary.colors);
-  fillSelect('frameFinish',FrameLibrary.finishes);
-  fillSelect('frameLens',FrameLibrary.lenses);
+  fillSelect(
+    'frameShape',
+    FrameLibrary.shapes
+  );
+
+  fillSelect(
+    'frameMaterial',
+    FrameLibrary.materials
+  );
+
+  fillSelect(
+    'frameColor',
+    FrameLibrary.colors
+  );
+
+  fillSelect(
+    'frameFinish',
+    FrameLibrary.finishes
+  );
+
+  fillSelect(
+    'frameLens',
+    FrameLibrary.lenses
+  );
 
   fillSelect(
     'materialFilter',
@@ -826,6 +1106,195 @@ document.addEventListener('DOMContentLoaded',function(){
     FrameLibrary.shapes,
     'جميع الأشكال'
   );
+
+});
+
+</script>
+
+<script>
+
+document.addEventListener('DOMContentLoaded',()=>{
+
+  const $=id=>document.getElementById(id);
+
+  const phone=$('customerPhone');
+
+  const consent=$('deliveryConsent');
+
+  const status=$('deliveryStatus');
+
+  const summary=$('screen-summary');
+
+  function clearDelivery(){
+
+    phone.value='';
+
+    consent.checked=false;
+
+    status.textContent='';
+
+  }
+
+  new MutationObserver(()=>{
+
+    if(summary.hidden){
+
+      clearDelivery();
+
+    }
+
+  }).observe(summary,{
+
+    attributes:true,
+
+    attributeFilter:['hidden']
+
+  });
+
+  function choiceText(){
+
+    const s=window.Advisor?.state?.selection;
+
+    if(!s) return '';
+
+    return [
+
+      'الإطار الأزرق - فرع غرناطة',
+
+      'تفضيلات النظارة الافتراضية',
+
+      '',
+
+      'الفئة: '+s.groupName,
+
+      'نوع النظارة: '+s.categoryName,
+
+      'نوع الإطار: '+s.frameTypeName,
+
+      'التصميم: '+s.modelName,
+
+      'لون الإطار: '+s.colorName,
+
+      'لون العدسة: '+s.lensColorName,
+
+      'رمز التصميم: '+s.modelId,
+
+      '',
+
+      'التوفر والمقاس يؤكدهما البائع.',
+
+      'شكراً لاختياركم الإطار الأزرق.'
+
+    ].join('\n');
+
+  }
+
+  $('shareChoice').addEventListener('click',()=>{
+
+    const text=choiceText();
+
+    if(!text){
+
+      status.textContent=
+        'اعتمد اختيار النظارة أولاً.';
+
+      return;
+
+    }
+
+    if(!consent.checked){
+
+      status.textContent=
+        'يرجى الموافقة على مشاركة الاختيار.';
+
+      return;
+
+    }
+
+    let n=phone.value.trim()
+
+      .replace(/[٠-٩]/g,c=>
+        String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+      )
+
+      .replace(/[۰-۹]/g,c=>
+        String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))
+      )
+
+      .replace(/[\s()+-]/g,'');
+
+    if(/^05\d{8}$/.test(n)){
+
+      n='966'+n.slice(1);
+
+    }
+
+    if(/^009665\d{8}$/.test(n)){
+
+      n=n.slice(2);
+
+    }
+
+    if(!/^9665\d{8}$/.test(n)){
+
+      status.textContent=
+        'أدخل رقم جوال سعودي صحيح.';
+
+      return;
+
+    }
+
+    const url=
+
+      'https://wa.me/'+n+
+
+      '?text='+encodeURIComponent(text);
+
+    clearDelivery();
+
+    status.textContent=
+      'تفتح رسالة جاهزة؛ لم يتم تأكيد إرسالها.';
+
+    window.open(
+
+      url,
+
+      '_blank',
+
+      'noopener,noreferrer'
+
+    );
+
+  });
+
+  $('copyChoice').addEventListener('click',async()=>{
+
+    const text=choiceText();
+
+    if(!text){
+
+      status.textContent=
+        'اعتمد اختيار النظارة أولاً.';
+
+      return;
+
+    }
+
+    try{
+
+      await navigator.clipboard.writeText(text);
+
+      status.textContent=
+        'تم نسخ تفاصيل الاختيار. اعرضها للبائع.';
+
+    }catch(error){
+
+      status.textContent=
+        'تعذر النسخ. اعرض ملخص الاختيار للبائع مباشرة.';
+
+    }
+
+  });
 
 });
 
