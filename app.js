@@ -4,13 +4,16 @@ const Advisor = (() => {
 
   const $ = id => document.getElementById(id);
 
+  const categories = [
+    {id:'optical',name:'نظارات طبية'},
+    {id:'sun',name:'نظارات شمسية'}
+  ];
+
   const state = {
     group:'',
     category:'',
     face:'',
     design:null,
-    budgetMin:null,
-    budgetMax:null,
     size:100,
     heightScale:1,
     x:0,
@@ -44,21 +47,91 @@ const Advisor = (() => {
     'category',
     'camera',
     'tryon',
-    'budget',
     'summary'
   ];
 
   function message(id,value) {
-
     const element = $(id);
+    if(element) element.textContent = value;
+  }
 
-    if(element) {
-      element.textContent = value;
+  function prepareInterface() {
+
+    document.querySelectorAll('.brand-logo')
+      .forEach(element=>{
+        element.style.display = 'none';
+      });
+
+    const brand = document.querySelector('.brand');
+
+    if(brand) brand.style.gap = '0';
+
+    const header = document.querySelector('header');
+
+    if(header) header.style.padding = '10px 16px';
+
+    document.querySelectorAll('.progress-step')
+      .forEach(element=>{
+        if(element.textContent.includes('الميزانية')) {
+          element.remove();
+        }
+      });
+
+    const categoryScreen = $('screen-category');
+
+    if(categoryScreen) {
+
+      categoryScreen.querySelectorAll('p,small,button')
+        .forEach(element=>{
+
+          if(element.id === 'catalogStatus') return;
+
+          const text = element.textContent;
+
+          if(
+            text.includes('المخزون') ||
+            text.includes('الأسعار')
+          ) {
+            element.hidden = true;
+            element.style.display = 'none';
+          }
+
+        });
+
+    }
+
+    const tryon = $('screen-tryon');
+
+    if(tryon) {
+
+      tryon.querySelectorAll('button')
+        .forEach(button=>{
+
+          const action =
+            button.getAttribute('onclick') || '';
+
+          if(action.includes('openBudget')) {
+            button.textContent = 'اعتماد اختياري';
+          }
+
+        });
+
+    }
+
+    const budget = $('screen-budget');
+
+    if(budget) {
+      budget.hidden = true;
+      budget.style.display = 'none';
     }
 
   }
 
   function showScreen(name) {
+
+    if(name === 'budget') {
+      name = 'summary';
+    }
 
     if(name !== 'camera') {
       stopCamera();
@@ -67,15 +140,12 @@ const Advisor = (() => {
     currentScreen = name;
 
     document.querySelectorAll('.screen')
-      .forEach(element => {
+      .forEach(element=>{
 
         const active =
           element.id === 'screen-'+name;
 
-        element.classList.toggle(
-          'active',active
-        );
-
+        element.classList.toggle('active',active);
         element.hidden = !active;
 
       });
@@ -85,13 +155,8 @@ const Advisor = (() => {
     document.querySelectorAll('.progress-step')
       .forEach((step,i)=>{
 
-        step.classList.toggle(
-          'active',i===index
-        );
-
-        step.classList.toggle(
-          'completed',i<index
-        );
+        step.classList.toggle('active',i===index);
+        step.classList.toggle('completed',i<index);
 
       });
 
@@ -132,53 +197,24 @@ const Advisor = (() => {
     state.group = group;
     state.category = '';
     state.design = null;
-    state.budgetMin = null;
-    state.budgetMax = null;
+    state.selection = null;
 
     showScreen('category');
     loadCategories();
 
   }
 
-  async function loadCategories() {
+  function loadCategories() {
 
     const container = $('categoryList');
 
     if(!container) return;
 
-    const selectedGroup = state.group;
-
     container.replaceChildren();
 
     message(
       'catalogStatus',
-      'جاري التحقق من مخزون فرع غرناطة...'
-    );
-
-    const result = await Inventory.load();
-
-    if(state.group !== selectedGroup ||
-       currentScreen !== 'category') return;
-
-    if(!result.connected) {
-
-      message(
-        'catalogStatus',
-        'تعذر الاتصال بالمخزون. يمكنك إعادة المحاولة.'
-      );
-
-      return;
-
-    }
-
-    const categories =
-      Inventory.getCategories(state.group);
-
-    message(
-      'catalogStatus',
-      categories.length ?
-      'اختر نوع النظارة التي تبحث عنها' :
-      'لا توجد مجموعات متاحة حالياً.'
+      'اختر نوع النظارة التي ترغب في تجربتها'
     );
 
     categories.forEach(category=>{
@@ -194,18 +230,7 @@ const Advisor = (() => {
 
       title.textContent = category.name;
 
-      const price =
-        document.createElement('span');
-
-      price.className = 'price';
-
-      price.textContent =
-        'تبدأ من '+
-        Inventory.formatPrice(
-          category.minPrice
-        );
-
-      button.append(title,price);
+      button.appendChild(title);
 
       button.onclick = () =>
         chooseCategory(category.id);
@@ -218,9 +243,13 @@ const Advisor = (() => {
 
   function chooseCategory(category) {
 
+    if(!categories.some(
+      item=>item.id===category
+    )) return;
+
     state.category = category;
-    state.budgetMin = null;
-    state.budgetMax = null;
+    state.design = null;
+    state.selection = null;
 
     showScreen('camera');
 
@@ -276,7 +305,6 @@ const Advisor = (() => {
     stopCamera();
 
     const token = session;
-
     const video = $('video');
 
     if(!video) return;
@@ -327,7 +355,6 @@ const Advisor = (() => {
       stream = newStream;
 
       video.srcObject = stream;
-
       video.muted = true;
       video.playsInline = true;
 
@@ -402,8 +429,7 @@ const Advisor = (() => {
       original.width = video.videoWidth;
       original.height = video.videoHeight;
 
-      const ctx =
-        original.getContext('2d');
+      const ctx = original.getContext('2d');
 
       ctx.save();
 
@@ -420,13 +446,13 @@ const Advisor = (() => {
 
       state.ready = true;
       state.face = '';
-
       state.x = original.width*.5;
       state.y = original.height*.42;
-
       state.angle = 0;
       state.baseWidth = original.width*.48;
       state.size = 100;
+      state.heightScale = 1;
+      state.selection = null;
 
       stopCamera();
 
@@ -637,6 +663,20 @@ const Advisor = (() => {
 
   }
 
+  function prepareDesign(design) {
+
+    return {
+
+      ...design,
+
+      lens:state.category === 'sun'
+        ? 'sun'
+        : 'clear'
+
+    };
+
+  }
+
   function chooseInitialDesign() {
 
     const designs =
@@ -646,14 +686,8 @@ const Advisor = (() => {
 
     if(designs.length) {
 
-      state.design = {...designs[0]};
-
-      if(state.category === 'sun' ||
-         state.category === 'sport') {
-
-        state.design.lens = 'sun';
-
-      }
+      state.design =
+        prepareDesign(designs[0]);
 
     }
 
@@ -716,11 +750,12 @@ const Advisor = (() => {
         document.createElement('img');
 
       img.loading = 'lazy';
-
       img.alt = design.name;
 
       img.src =
-        FrameLibrary.createPreview(design);
+        FrameLibrary.createPreview(
+          prepareDesign(design)
+        );
 
       const title =
         document.createElement('strong');
@@ -731,14 +766,10 @@ const Advisor = (() => {
 
       button.onclick = ()=>{
 
-        state.design = {...design};
+        state.design =
+          prepareDesign(design);
 
-        if(state.category==='sun' ||
-           state.category==='sport') {
-
-          state.design.lens = 'sun';
-
-        }
+        state.selection = null;
 
         syncControls();
         renderDesigns();
@@ -762,6 +793,7 @@ const Advisor = (() => {
     if(!state.design) return;
 
     const fields = {
+
       frameShape:state.design.shape,
       frameMaterial:state.design.material,
       frameColor:state.design.color,
@@ -770,6 +802,7 @@ const Advisor = (() => {
       frameThickness:state.design.thickness,
       frameSize:state.size,
       frameHeight:state.heightScale
+
     };
 
     Object.entries(fields)
@@ -789,6 +822,8 @@ const Advisor = (() => {
   function customize(key,value) {
 
     if(!state.design) return;
+
+    state.selection = null;
 
     if(key==='size') {
 
@@ -838,6 +873,10 @@ const Advisor = (() => {
 
     } else if(key==='shape') {
 
+      if(!FrameLibrary.shapes.some(
+        shape=>shape.id===value
+      )) return;
+
       state.design.shape = value;
 
       const allowed =
@@ -851,10 +890,17 @@ const Advisor = (() => {
 
         state.design.material = allowed[0];
 
-        state.design.thickness =
+        const material =
           FrameLibrary.materials.find(
             m=>m.id===allowed[0]
-          ).thickness;
+          );
+
+        if(material) {
+
+          state.design.thickness =
+            material.thickness;
+
+        }
 
       }
 
@@ -937,6 +983,8 @@ const Advisor = (() => {
 
   function moveFrame(dx,dy) {
 
+    if(!state.ready) return;
+
     state.x += dx*original.width*.005;
     state.y += dy*original.height*.005;
 
@@ -953,6 +1001,8 @@ const Advisor = (() => {
     const rect =
       canvas.getBoundingClientRect();
 
+    if(!rect.width || !rect.height) return;
+
     state.x =
       (event.clientX-rect.left)*
       canvas.width/rect.width;
@@ -965,170 +1015,27 @@ const Advisor = (() => {
 
   }
 
-  async function openBudget() {
+  function openBudget() {
 
-    if(!state.design) return;
-
-    showScreen('budget');
-
-    const container = $('budgetList');
-
-    if(!container) return;
-
-    container.replaceChildren();
-
-    message(
-      'budgetStatus',
-      'جاري تحديث الأسعار المتاحة...'
-    );
-
-    const token = session;
-
-    const result = await Inventory.load();
-
-    if(token!==session ||
-       currentScreen!=='budget') return;
-
-    if(!result.connected) {
-
-      message(
-        'budgetStatus',
-        'تعذر التحقق من الأسعار. أعد المحاولة.'
-      );
-
-      return;
-
-    }
-
-    const budgets =
-      Inventory.getBudgetOptions(
-        state.category
-      );
-
-    message(
-      'budgetStatus',
-      budgets.length ?
-      'اختر الميزانية المناسبة لك.' :
-      'لا توجد أسعار متاحة لهذه الفئة حالياً.'
-    );
-
-    budgets.forEach(budget=>{
-
-      const button =
-        document.createElement('button');
-
-      button.type = 'button';
-      button.className = 'category-card';
-
-      const title =
-        document.createElement('strong');
-
-      title.textContent = budget.name;
-
-      const price =
-        document.createElement('span');
-
-      price.className = 'price';
-
-      price.textContent =
-        budget.max===null ?
-
-        'من '+Inventory.formatPrice(
-          budget.min
-        ) :
-
-        budget.min===0 ?
-
-        'حتى '+Inventory.formatPrice(
-          budget.max
-        ) :
-
-        Inventory.formatPrice(budget.min)+
-        ' - '+
-        Inventory.formatPrice(budget.max);
-
-      button.append(title,price);
-
-      button.onclick = ()=>{
-
-        state.budgetMin = budget.min;
-        state.budgetMax = budget.max;
-
-        openSummary();
-
-      };
-
-      container.appendChild(button);
-
-    });
+    openSummary();
 
   }
 
-  async function openSummary() {
+  function openSummary() {
 
-    const token = session;
-
-    const result = await Inventory.load();
-
-    if(token!==session ||
-       currentScreen!=='budget') return;
-
-    if(!result.connected) {
-
-      message(
-        'budgetStatus',
-        'تعذر التحقق من المخزون.'
-      );
-
-      return;
-
-    }
-
-    const check = Inventory.checkBudget(
-
-      state.category,
-      state.budgetMin,
-      state.budgetMax
-
-    );
-
-    if(!check.available) {
-
-      message(
-        'budgetStatus',
-        check.message
-      );
-
-      return;
-
-    }
-
-    state.selection =
-      Inventory.createSelection({
-
-        ...state.design,
-
-        group:state.group,
-        category:state.category,
-
-        size:state.size,
-
-        budgetMin:state.budgetMin,
-        budgetMax:state.budgetMax
-
-      });
-
-    showScreen('summary');
-
-    const container = $('selection');
-
-    if(!container) return;
-
-    container.replaceChildren();
+    if(!state.design ||
+       !state.group ||
+       !state.category ||
+       currentScreen !== 'tryon') return;
 
     const group =
       FrameLibrary.groups.find(
         g=>g.id===state.group
+      );
+
+    const category =
+      categories.find(
+        c=>c.id===state.category
       );
 
     const shape =
@@ -1151,71 +1058,126 @@ const Advisor = (() => {
         f=>f.id===state.design.finish
       );
 
-    const rows = [
+    state.selection = {
 
-      ['الفرع','غرناطة'],
+      branch:'غرناطة',
 
-      ['الفئة',group?.name],
+      group:state.group,
+      groupName:group?.name || '',
 
-      ['نوع النظارة',
-        state.selection.categoryName],
+      category:state.category,
+      categoryName:category?.name || '',
 
-      ['شكل الإطار',shape?.name],
+      face:state.face,
+      faceName:faceNames[state.face] || '',
 
-      ['الخامة',material?.name],
+      shape:state.design.shape,
+      shapeName:shape?.name || '',
 
-      ['اللون',state.design.colorName],
+      material:state.design.material,
+      materialName:material?.name || '',
 
-      ['التشطيب',finish?.name],
+      color:state.design.color,
+      colorName:state.design.colorName,
 
-      ['العدسات',lens?.name],
+      finish:state.design.finish,
+      lens:state.design.lens,
+      thickness:state.design.thickness,
 
-      ['الحجم الافتراضي',
-        state.size+'%'],
+      size:state.size,
+      heightScale:state.heightScale,
 
-      ['الميزانية',
+      virtual:true,
+      stockVerified:false,
+      submitted:false,
 
-        state.budgetMax===null ?
+      createdAt:new Date().toISOString()
 
-        'من '+Inventory.formatPrice(
-          state.budgetMin
-        ) :
+    };
 
-        Inventory.formatPrice(
-          state.budgetMin
-        )+' - '+
-        Inventory.formatPrice(
-          state.budgetMax
-        )
+    showScreen('summary');
 
-      ]
+    const container = $('selection');
 
-    ];
+    if(container) {
 
-    rows.forEach(([label,value])=>{
+      container.replaceChildren();
 
-      const row =
-        document.createElement('p');
+      const preview =
+        document.createElement('img');
 
-      const strong =
-        document.createElement('strong');
+      preview.src =
+        FrameLibrary.createPreview(
+          state.design
+        );
 
-      strong.textContent = label+': ';
+      preview.alt =
+        'التصميم الافتراضي المختار';
 
-      row.append(
-        strong,
-        document.createTextNode(
-          String(value || '')
-        )
-      );
+      preview.style.width = '100%';
+      preview.style.maxWidth = '360px';
+      preview.style.display = 'block';
+      preview.style.margin = '0 auto 20px';
 
-      container.appendChild(row);
+      container.appendChild(preview);
 
-    });
+      const rows = [
+
+        ['الفرع','غرناطة'],
+
+        ['الفئة',group?.name],
+
+        ['نوع النظارة',category?.name],
+
+        ['شكل الوجه التقريبي',
+          faceNames[state.face]],
+
+        ['شكل الإطار',shape?.name],
+
+        ['الخامة',material?.name],
+
+        ['اللون',state.design.colorName],
+
+        ['التشطيب',finish?.name],
+
+        ['العدسات',lens?.name],
+
+        ['الحجم الافتراضي',
+          state.size+'%']
+
+      ];
+
+      rows.forEach(([label,value])=>{
+
+        if(!value) return;
+
+        const row =
+          document.createElement('p');
+
+        const strong =
+          document.createElement('strong');
+
+        strong.textContent = label+': ';
+
+        row.append(
+
+          strong,
+
+          document.createTextNode(
+            String(value)
+          )
+
+        );
+
+        container.appendChild(row);
+
+      });
+
+    }
 
     message(
       'summaryStatus',
-      'تم تجهيز تفضيلاتك. اعرضها على البائع ليقدم لك النظارات الفعلية المناسبة. لم يتم إرسال طلب إلكتروني بعد.'
+      'تم اعتماد تفضيلاتك بنجاح. توجه إلى البائع ليقدم لك النظارات الفعلية الأقرب لاختيارك. يؤكد البائع التوفر والمقاس والسعر. لم يتم إرسال طلب إلكتروني بعد.'
     );
 
     clearPhoto();
@@ -1244,6 +1206,13 @@ const Advisor = (() => {
 
     clearPhoto();
 
+    state.face = '';
+    state.selection = null;
+
+    message('faceResult','');
+    message('recommendation','');
+    message('analysisStatus','');
+
     showScreen('camera');
 
     if($('cameraConsent')) {
@@ -1251,6 +1220,11 @@ const Advisor = (() => {
       $('cameraConsent').checked = false;
 
     }
+
+    message(
+      'cameraStatus',
+      'وافق على استخدام الكاميرا لبدء التجربة.'
+    );
 
   }
 
@@ -1280,8 +1254,6 @@ const Advisor = (() => {
       category:'',
       face:'',
       design:null,
-      budgetMin:null,
-      budgetMax:null,
       size:100,
       heightScale:1,
       x:0,
@@ -1358,11 +1330,6 @@ const Advisor = (() => {
 
       retake();
 
-    } else if(currentScreen==='budget') {
-
-      showScreen('tryon');
-      draw();
-
     } else if(currentScreen==='summary') {
 
       retake();
@@ -1372,6 +1339,8 @@ const Advisor = (() => {
   }
 
   function init() {
+
+    prepareInterface();
 
     const photo = $('photo');
 
