@@ -5,23 +5,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#164BC5">
-
 <title>مستشار الإطار الأزرق الذكي</title>
 
 <link rel="stylesheet" href="style.css">
 
 <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js"></script>
-
 <script defer src="frames.js"></script>
 <script defer src="inventory.js"></script>
 <script defer src="app.js"></script>
 
 <style>
 
+[hidden] {
+  display: none !important;
+}
+
 body:has(#screen-welcome.active:not([hidden])) {
   margin: 0 !important;
   padding: 0 !important;
-  background: #164BC5 !important;
+  background: #102C80 !important;
   overflow: hidden;
 }
 
@@ -50,185 +52,298 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   height: 100dvh;
   min-height: 0 !important;
   margin: 0 !important;
-  padding: 20px !important;
+  padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  overflow: auto;
-
-  background:
-    radial-gradient(
-      circle at top right,
-      rgba(119,233,255,0.24),
-      transparent 45%
-    ),
-    linear-gradient(
-      135deg,
-      #101F60 0%,
-      #164BC5 48%,
-      #00A9BC 100%
-    ) !important;
+  overflow: hidden !important;
+  background: #102C80 !important;
 }
 
 #screen-welcome::before,
 #screen-welcome::after {
-  content: "";
-  position: absolute;
-  width: 320px;
-  height: 320px;
-  border: 1px solid rgba(255,255,255,0.13);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 30px rgba(255,255,255,0.045),
-    0 0 0 60px rgba(255,255,255,0.035),
-    0 0 0 90px rgba(255,255,255,0.025);
-  pointer-events: none;
-  z-index: -1;
+  display: none !important;
 }
 
-#screen-welcome::before {
-  top: -220px;
-  left: -200px;
+#screen-welcome .welcome-content {
+  position: relative !important;
+  display: block !important;
+  width: min(100vw, 75dvh) !important;
+  max-width: none !important;
+  aspect-ratio: 3 / 4;
+  background: url('welcome.webp') center / 100% 100% no-repeat;
 }
 
-#screen-welcome::after {
-  bottom: -200px;
-  right: -180px;
-}
-
-.welcome-content {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  width: 100%;
-  max-width: 900px;
-  gap: clamp(12px, 3dvh, 30px);
-  color: #FFFFFF;
-}
-
-.welcome-brand {
-  font-size: clamp(18px, 3.5vw, 30px);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  direction: ltr;
-  color: #FFFFFF;
-}
-
-.welcome-logo {
-  display: block;
-  width: clamp(100px, 24dvh, 200px);
-  max-width: 45vw;
-  height: auto;
-  object-fit: contain;
-  border-radius: 12px;
-}
-
-#screen-welcome .welcome-content h1 {
-  color: #FFFFFF !important;
-  font-size: clamp(30px, 6vw, 64px);
-  line-height: 1.3;
-  font-weight: 800;
-  margin: 0 !important;
-}
-
-#screen-welcome .welcome-content p {
-  color: #D9F4FF !important;
-  font-size: clamp(18px, 3.5vw, 32px);
-  line-height: 1.6;
-  margin: 0 !important;
+#screen-welcome .welcome-content > :not(.welcome-start) {
+  display: none !important;
 }
 
 #screen-welcome .welcome-start {
-  background: linear-gradient(
-    90deg,
-    #FFFFFF,
-    #E2F7FF
-  ) !important;
-
-  color: #123B91 !important;
-  border: 0 !important;
-  border-radius: 999px !important;
-  width: min(85%, 520px);
-  padding: clamp(14px, 2.5dvh, 24px);
-  margin-top: 12px;
-  font: inherit;
-  font-size: clamp(20px, 3.5vw, 30px);
-  font-weight: 800;
+  position: absolute !important;
+  top: 69.4% !important;
+  left: 10.4% !important;
+  width: 79.2% !important;
+  height: 14% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 0 !important;
   cursor: pointer;
-  box-shadow: 0 10px 30px rgba(8,29,54,0.18);
-  transition: transform 0.2s ease;
 }
 
-#screen-welcome .welcome-start:active {
-  transform: scale(0.97);
+.privacy-panel {
+  background: #F3F6FA;
+  border: 1px solid #DCE5F0;
+  border-radius: 18px;
+  padding: 18px;
+  margin: 18px 0;
+  text-align: right;
 }
 
-@media (max-height: 500px) {
-  .welcome-content {
-    gap: 8px;
+.privacy-panel h3 {
+  color: #164BC5;
+  margin: 0 0 10px;
+}
+
+.privacy-panel p {
+  font-size: 15px;
+  line-height: 1.9;
+  color: #334155;
+}
+
+.consent-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.9;
+  font-weight: 600;
+}
+
+.consent-label input {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: 5px;
+  accent-color: #164BC5;
+}
+
+.analysis-panel {
+  background: #F3F6FA;
+  border: 1px solid #DCE5F0;
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+#faceResult {
+  color: #164BC5;
+  font-size: 21px;
+}
+
+#analysisStatus {
+  font-size: 14px;
+}
+
+#recommendation {
+  line-height: 1.8;
+}
+
+#screen-tryon .stage {
+  margin: 12px auto;
+  width: 100%;
+  max-width: 560px;
+}
+
+#photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+
+.tryon-action {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  margin: 18px auto;
+  padding: 17px;
+  font-size: 18px;
+  border-radius: 14px;
+}
+
+.frame-type-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.frame-type-button {
+  background: #FFFFFF;
+  border: 1px solid #DCE5F0;
+  border-radius: 14px;
+  padding: 12px 6px;
+  color: #081D36;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.frame-type-button img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: contain;
+  margin-bottom: 8px;
+}
+
+.frame-type-button.selected {
+  border: 2px solid #164BC5;
+  background: #EDF4FF;
+  color: #164BC5;
+}
+
+#frameList {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+}
+
+#frameList .frame-card {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid #DCE5F0;
+  cursor: pointer;
+}
+
+#frameList .frame-card.selected {
+  border: 2px solid #164BC5;
+  background: #EDF4FF;
+}
+
+#frameList .frame-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: contain;
+}
+
+#frameList .frame-card strong {
+  display: block;
+  font-size: 15px;
+  color: #081D36;
+}
+
+.simple-customization {
+  background: #FFFFFF;
+  border: 1px solid #DCE5F0;
+  border-radius: 18px;
+  padding: 18px;
+  margin: 16px 0;
+}
+
+.simple-customization h2 {
+  color: #081D36;
+  margin-bottom: 14px;
+}
+
+.simple-customization label {
+  display: block;
+  font-weight: 700;
+  margin: 12px 0 8px;
+}
+
+.simple-customization select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  background: white;
+  color: #081D36;
+  font: inherit;
+}
+
+.color-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.color-option {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #CBD5E1;
+  cursor: pointer;
+}
+
+.color-option.selected {
+  outline: 2px solid #164BC5;
+  outline-offset: 3px;
+}
+
+.position-controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.position-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+}
+
+.virtual-note {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #64748B;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .frame-type-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
   }
 
-  .welcome-logo {
-    width: 90px;
+  #frameList {
+    grid-template-columns: repeat(2,minmax(0,1fr));
   }
 
-  #screen-welcome .welcome-content h1 {
-    font-size: 28px;
-  }
-
-  #screen-welcome .welcome-content p {
-    font-size: 17px;
-  }
-
-  #screen-welcome .welcome-start {
-    margin-top: 4px;
-    padding: 10px;
+  .privacy-panel,
+  .simple-customization {
+    padding: 14px;
   }
 }
 
 </style>
-
 </head>
 
 <body>
 
 <header>
-
   <div class="brand">
-
-    <img
-      class="brand-logo"
-      src="https://alataralzraq.daftara.com/files/images/site-logos/65a7f1f9856a8_شعار_المؤسسة.jpeg"
-      alt="الإطار الأزرق"
-      onerror="this.hidden=true"
-    >
-
     <div>
       <h2>الإطار الأزرق</h2>
       <p>THE BLUE FRAME</p>
     </div>
-
   </div>
-
   <p>مستشارك الذكي لاختيار النظارات</p>
-
 </header>
 
 <main>
 
 <div class="progress-track">
-
   <span class="progress-step">البداية</span>
   <span class="progress-step">الفئة</span>
   <span class="progress-step">النوع</span>
   <span class="progress-step">التصوير</span>
   <span class="progress-step">التجربة</span>
-  <span class="progress-step">الميزانية</span>
   <span class="progress-step">الاختيار</span>
-
 </div>
 
 <!-- WELCOME -->
@@ -240,12 +355,6 @@ body:has(#screen-welcome.active:not([hidden])) > main {
     <div class="welcome-brand">
       THE BLUE FRAME
     </div>
-
-    <img
-      class="welcome-logo"
-      src="https://alataralzraq.daftara.com/files/images/site-logos/65a7f1f9856a8_شعار_المؤسسة.jpeg"
-      alt="شعار الإطار الأزرق"
-    >
 
     <h1>أناقتك تبدأ هنا</h1>
 
@@ -267,61 +376,45 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 <section id="screen-group" class="screen" hidden>
 
   <h1>اختر فئتك</h1>
-
   <p>إطلالة تناسب شخصيتك</p>
 
   <div class="category-grid">
 
-    <button
-      class="category-card"
+    <button class="category-card"
       onclick="Advisor.chooseGroup('men')">
-
       <span class="feature-icon">👨</span>
       <h2>رجالي</h2>
       <p>كلاسيكي وعصري ورياضي</p>
-
     </button>
 
-    <button
-      class="category-card"
+    <button class="category-card"
       onclick="Advisor.chooseGroup('women')">
-
       <span class="feature-icon">👩</span>
       <h2>نسائي</h2>
       <p>أناقة وتنوع وتميز</p>
-
     </button>
 
-    <button
-      class="category-card"
+    <button class="category-card"
       onclick="Advisor.chooseGroup('boys')">
-
       <span class="feature-icon">👦</span>
       <h2>أطفال - أولاد</h2>
       <p>راحة وألوان متنوعة</p>
-
     </button>
 
-    <button
-      class="category-card"
+    <button class="category-card"
       onclick="Advisor.chooseGroup('girls')">
-
       <span class="feature-icon">👧</span>
       <h2>أطفال - بنات</h2>
       <p>تصاميم مرحة وعصرية</p>
-
     </button>
 
   </div>
 
   <div class="navigation">
-
-    <button
-      class="outline-button"
+    <button class="outline-button"
       onclick="Advisor.back()">
       رجوع
     </button>
-
   </div>
 
 </section>
@@ -333,30 +426,16 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   <h1>ما نوع النظارة التي تبحث عنها؟</h1>
 
   <p id="catalogStatus" role="status">
-    جاري التحقق من المخزون...
+    اختر نوع النظارة
   </p>
 
   <div id="categoryList" class="category-grid"></div>
 
-  <p>
-    الأسعار حسب مجموعات المنتجات المتوفرة
-    في فرع غرناطة.
-  </p>
-
   <div class="navigation">
-
-    <button
-      class="outline-button"
+    <button class="outline-button"
       onclick="Advisor.back()">
       رجوع
     </button>
-
-    <button
-      class="secondary-button"
-      onclick="Advisor.loadCategories()">
-      تحديث المخزون
-    </button>
-
   </div>
 
 </section>
@@ -368,34 +447,40 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   <h1>لنكتشف الإطار المناسب لك</h1>
 
   <p>
-    ضع وجهك أمام الكاميرا
-    في إضاءة واضحة.
+    ضع وجهك أمام الكاميرا في إضاءة واضحة.
   </p>
 
-  <div class="panel">
+  <div class="privacy-panel">
 
-    <label>
+    <h3>الموافقة على استخدام الكاميرا</h3>
+
+    <label class="consent-label">
 
       <input type="checkbox" id="cameraConsent">
 
-      أوافق على استخدام الكاميرا
-      لتحليل ملامح الوجه والتجربة الافتراضية.
-      وفي حال كان المستخدم طفلاً،
-      أؤكد موافقة ولي الأمر.
+      <span>
+        أوافق على استخدام الكاميرا لتحليل ملامح الوجه
+        وتجربة النظارات افتراضياً، وفي حال كان المستخدم
+        طفلاً، أؤكد الحصول على موافقة ولي الأمر.
+      </span>
 
     </label>
 
+    <hr>
+
+    <h3>الخصوصية وحماية البيانات</h3>
+
     <p>
-      تتم معالجة الصورة داخل الجهاز
-      ولا يتم إرسالها إلى دفترة.
+      تتم معالجة صورة الوجه داخل الجهاز فقط،
+      ولا يتم حفظها أو مشاركتها على الإطلاق،
+      وتُحذف الصورة مباشرة عند انتهاء الجلسة.
     </p>
 
   </div>
 
   <div class="stage">
 
-    <video id="video" autoplay muted playsinline>
-    </video>
+    <video id="video" autoplay muted playsinline></video>
 
     <div id="guide"></div>
 
@@ -407,20 +492,19 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 
   <div class="navigation">
 
-    <button
-      class="outline-button"
+    <button class="outline-button"
       onclick="Advisor.back()">
       رجوع
     </button>
 
-    <button
-      class="secondary-button"
+    <button class="secondary-button"
+      id="startCameraButton"
       onclick="Advisor.startCamera()">
       تشغيل الكاميرا
     </button>
 
-    <button
-      class="primary-button"
+    <button class="primary-button"
+      id="captureButton"
       onclick="Advisor.capture()">
       التقاط الصورة
     </button>
@@ -433,9 +517,9 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 
 <section id="screen-tryon" class="screen" hidden>
 
-  <h1>صمم إطلالتك بنفسك</h1>
+  <h1>اكتشف إطلالتك المناسبة</h1>
 
-  <div class="panel">
+  <div class="analysis-panel">
 
     <p id="analysisStatus" role="status"></p>
 
@@ -446,221 +530,85 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   </div>
 
   <div class="stage">
-
     <canvas id="photo"></canvas>
-
   </div>
 
-  <p>
-    يمكنك لمس الصورة لتعديل موقع النظارة.
-  </p>
+  <div id="positionPanel" hidden>
 
-  <div class="navigation">
+    <div class="position-controls">
 
-    <button
-      class="outline-button"
-      onclick="Advisor.moveFrame(0,-1)">
-      ↑
-    </button>
+      <button class="outline-button"
+        aria-label="تحريك للأعلى"
+        onclick="Advisor.moveFrame(0,-1)">↑</button>
 
-    <button
-      class="outline-button"
-      onclick="Advisor.moveFrame(0,1)">
-      ↓
-    </button>
+      <button class="outline-button"
+        aria-label="تحريك للأسفل"
+        onclick="Advisor.moveFrame(0,1)">↓</button>
 
-    <button
-      class="outline-button"
-      onclick="Advisor.moveFrame(-1,0)">
-      ←
-    </button>
+      <button class="outline-button"
+        aria-label="تحريك لليسار"
+        onclick="Advisor.moveFrame(-1,0)">←</button>
 
-    <button
-      class="outline-button"
-      onclick="Advisor.moveFrame(1,0)">
-      →
-    </button>
-
-    <button
-      class="secondary-button"
-      onclick="Advisor.retake()">
-      إعادة التصوير
-    </button>
-
-  </div>
-
-  <div class="panel">
-
-    <h2>تخصيص النظارة</h2>
-
-    <h3 id="selectedFrame"></h3>
-
-    <div class="feature-grid">
-
-      <div>
-
-        <label for="frameShape">
-          شكل الإطار
-        </label>
-
-        <select
-          id="frameShape"
-          onchange="Advisor.customize('shape',this.value)">
-        </select>
-
-      </div>
-
-      <div>
-
-        <label for="frameMaterial">
-          الخامة
-        </label>
-
-        <select
-          id="frameMaterial"
-          onchange="Advisor.customize('material',this.value)">
-        </select>
-
-      </div>
-
-      <div>
-
-        <label for="frameColor">
-          لون الإطار
-        </label>
-
-        <select
-          id="frameColor"
-          onchange="Advisor.customize('color',this.value)">
-        </select>
-
-      </div>
-
-      <div>
-
-        <label for="frameFinish">
-          التشطيب
-        </label>
-
-        <select
-          id="frameFinish"
-          onchange="Advisor.customize('finish',this.value)">
-        </select>
-
-      </div>
-
-      <div>
-
-        <label for="frameLens">
-          نوع العدسات
-        </label>
-
-        <select
-          id="frameLens"
-          onchange="Advisor.customize('lens',this.value)">
-        </select>
-
-      </div>
-
-      <div>
-
-        <label for="frameThickness">
-          سماكة الإطار
-        </label>
-
-        <input
-          type="range"
-          id="frameThickness"
-          min="0.005"
-          max="0.06"
-          step="0.001"
-          value="0.025"
-          oninput="Advisor.customize('thickness',this.value)">
-
-      </div>
-
-      <div>
-
-        <label for="frameSize">
-          عرض الإطار
-        </label>
-
-        <input
-          type="range"
-          id="frameSize"
-          min="70"
-          max="135"
-          step="1"
-          value="100"
-          oninput="Advisor.customize('size',this.value)">
-
-      </div>
-
-      <div>
-
-        <label for="frameHeight">
-          ارتفاع العدسات
-        </label>
-
-        <input
-          type="range"
-          id="frameHeight"
-          min="0.7"
-          max="1.3"
-          step="0.01"
-          value="1"
-          oninput="Advisor.customize('heightScale',this.value)">
-
-      </div>
+      <button class="outline-button"
+        aria-label="تحريك لليمين"
+        onclick="Advisor.moveFrame(1,0)">→</button>
 
     </div>
 
   </div>
 
-  <div class="panel">
+  <button
+    id="tryFramesButton"
+    class="primary-button tryon-action"
+    onclick="Advisor.showRecommendations()">
+    جرّب النظارات المناسبة لك
+  </button>
 
-    <h2>النظارات المقترحة لك</h2>
+  <!-- RECOMMENDATIONS -->
 
-    <div class="feature-grid">
+  <div id="recommendationsPanel" class="panel" hidden>
 
-      <div>
+    <h2>النظارات المناسبة لك</h2>
 
-        <label for="materialFilter">
-          تصفية حسب الخامة
-        </label>
+    <p>
+      اختر نوع الإطار الذي تفضله
+    </p>
 
-        <select
-          id="materialFilter"
-          onchange="Advisor.renderDesigns()">
-        </select>
+    <div class="frame-type-grid">
 
-      </div>
+      <button
+        class="frame-type-button"
+        data-type="metal"
+        onclick="Advisor.chooseFrameType('metal')">
+        <img id="typePreviewMetal" alt="إطار معدن">
+        معدن
+      </button>
 
-      <div>
+      <button
+        class="frame-type-button"
+        data-type="plastic"
+        onclick="Advisor.chooseFrameType('plastic')">
+        <img id="typePreviewPlastic" alt="إطار بلاستيك">
+        بلاستيك
+      </button>
 
-        <label for="shapeFilter">
-          تصفية حسب الشكل
-        </label>
+      <button
+        class="frame-type-button"
+        data-type="rimless"
+        onclick="Advisor.chooseFrameType('rimless')">
+        <img id="typePreviewRimless" alt="ريملس">
+        ريملس
+      </button>
 
-        <select
-          id="shapeFilter"
-          onchange="Advisor.renderDesigns()">
-        </select>
-
-      </div>
+      <button
+        class="frame-type-button"
+        data-type="half"
+        onclick="Advisor.chooseFrameType('half')">
+        <img id="typePreviewHalf" alt="هاف فريم">
+        هاف فريم
+      </button>
 
     </div>
-
-    <label>
-
-      <input
-        type="checkbox"
-        id="includeUnisex"
-        onchange="Advisor.renderDesigns()">
-
-      عرض التصاميم المشتركة
-
-    </label>
 
     <p id="frameCount"></p>
 
@@ -668,61 +616,105 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 
   </div>
 
-  <p>
-    التصاميم افتراضية لأغراض التجربة،
-    والمقاسات إرشادية.
+  <!-- CUSTOMIZATION -->
+
+  <div id="customizationPanel"
+    class="simple-customization" hidden>
+
+    <h2>خصص نظارتك</h2>
+
+    <h3 id="selectedFrame"></h3>
+
+    <label for="frameShape">
+      شكل الإطار
+    </label>
+
+    <select
+      id="frameShape"
+      onchange="Advisor.customize('shape',this.value)">
+    </select>
+
+    <label for="frameColor">
+      لون الإطار
+    </label>
+
+    <div id="colorOptions" class="color-options"></div>
+
+    <select
+      id="frameColor"
+      onchange="Advisor.customize('color',this.value)">
+    </select>
+
+  </div>
+
+  <!-- INTERNAL COMPATIBILITY CONTROLS -->
+
+  <div hidden>
+
+    <select id="frameMaterial"></select>
+    <select id="frameFinish"></select>
+    <select id="frameLens"></select>
+
+    <input type="range"
+      id="frameThickness"
+      min="0.005"
+      max="0.06"
+      step="0.001"
+      value="0.025">
+
+    <input type="range"
+      id="frameSize"
+      min="70"
+      max="135"
+      value="100">
+
+    <input type="range"
+      id="frameHeight"
+      min="0.7"
+      max="1.3"
+      step="0.01"
+      value="1">
+
+    <select id="materialFilter"></select>
+    <select id="shapeFilter"></select>
+    <input type="checkbox" id="includeUnisex">
+
+  </div>
+
+  <p class="virtual-note">
+    التصاميم افتراضية لأغراض التجربة.
     يؤكد البائع توفر التصميم والمقاس الفعلي.
   </p>
 
+  <button
+    id="approveSelectionButton"
+    class="primary-button tryon-action"
+    onclick="Advisor.openSummary()"
+    hidden>
+    اعتماد اختياري
+  </button>
+
   <div class="navigation">
 
-    <button
-      class="outline-button"
+    <button class="outline-button"
       onclick="Advisor.back()">
       رجوع
     </button>
 
-    <button
-      class="primary-button"
-      onclick="Advisor.openBudget()">
-      اعتماد اختياري
+    <button class="secondary-button"
+      onclick="Advisor.retake()">
+      إعادة التصوير
     </button>
 
   </div>
 
 </section>
 
-<!-- BUDGET -->
+<!-- LEGACY SCREEN -->
 
 <section id="screen-budget" class="screen" hidden>
-
-  <h1>أناقتك ضمن ميزانيتك</h1>
-
-  <p>
-    اختر الفئة السعرية المناسبة لك
-    من مجموعات المنتجات المتاحة.
-  </p>
-
-  <p id="budgetStatus" role="status"></p>
-
-  <div id="budgetList" class="category-grid"></div>
-
-  <div class="navigation">
-
-    <button
-      class="outline-button"
-      onclick="Advisor.back()">
-      رجوع للتجربة
-    </button>
-
-    <button
-      class="secondary-button"
-      onclick="Advisor.openBudget()">
-      تحديث الأسعار
-    </button>
-
-  </div>
-
+  <p id="budgetStatus"></p>
+  <div id="budgetList"></div>
 </section>
 
 <!-- SUMMARY -->
@@ -744,23 +736,20 @@ body:has(#screen-welcome.active:not([hidden])) > main {
     <p id="summaryStatus" role="status"></p>
 
     <p>
-      سيقوم البائع بمساعدتك في اختيار
-      الإطار الفعلي الأقرب لتفضيلاتك
-      والتأكد من المقاس والسعر النهائي.
+      توجه إلى البائع لمساعدتك في اختيار
+      النظارة الفعلية الأقرب لتفضيلاتك.
     </p>
 
   </div>
 
   <div class="navigation">
 
-    <button
-      class="outline-button"
+    <button class="outline-button"
       onclick="Advisor.back()">
       إعادة التجربة
     </button>
 
-    <button
-      class="primary-button"
+    <button class="primary-button"
       onclick="Advisor.resetSession()">
       إنهاء التجربة
     </button>
@@ -773,16 +762,11 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 
 <footer>
 
-  <p>
-    الإطار الأزرق | THE BLUE FRAME
-  </p>
+  <p>الإطار الأزرق | THE BLUE FRAME</p>
 
-  <p>
-    مستشار النظارات الذكي - فرع غرناطة
-  </p>
+  <p>مستشار النظارات الذكي - فرع غرناطة</p>
 
-  <button
-    class="outline-button"
+  <button class="outline-button"
     onclick="Advisor.resetSession()">
     بدء جلسة جديدة
   </button>
@@ -791,165 +775,61 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 
 <script>
 
-document.addEventListener(
-  'DOMContentLoaded',
-  function(){
+document.addEventListener('DOMContentLoaded',function(){
 
-    function fillSelect(id,items,allLabel){
+  function fillSelect(id,items,allLabel){
 
-      const select =
-        document.getElementById(id);
+    const select = document.getElementById(id);
 
-      if(!select) return;
+    if(!select || !items) return;
 
-      select.replaceChildren();
+    select.replaceChildren();
 
-      if(allLabel){
+    if(allLabel){
 
-        const option =
-          document.createElement('option');
+      const option = document.createElement('option');
 
-        option.value = '';
-        option.textContent = allLabel;
+      option.value = '';
+      option.textContent = allLabel;
 
-        select.appendChild(option);
-
-      }
-
-      items.forEach(item=>{
-
-        const option =
-          document.createElement('option');
-
-        option.value =
-          item.id ?? item.value;
-
-        option.textContent = item.name;
-
-        select.appendChild(option);
-
-      });
+      select.appendChild(option);
 
     }
 
-    fillSelect(
-      'frameShape',
-      FrameLibrary.shapes
-    );
+    items.forEach(item=>{
 
-    fillSelect(
-      'frameMaterial',
-      FrameLibrary.materials
-    );
+      const option = document.createElement('option');
 
-    fillSelect(
-      'frameColor',
-      FrameLibrary.colors
-    );
+      option.value = item.id ?? item.value;
+      option.textContent = item.name;
 
-    fillSelect(
-      'frameFinish',
-      FrameLibrary.finishes
-    );
+      select.appendChild(option);
 
-    fillSelect(
-      'frameLens',
-      FrameLibrary.lenses
-    );
-
-    fillSelect(
-      'materialFilter',
-      FrameLibrary.materials,
-      'جميع الخامات'
-    );
-
-    fillSelect(
-      'shapeFilter',
-      FrameLibrary.shapes,
-      'جميع الأشكال'
-    );
+    });
 
   }
-);
+
+  fillSelect('frameShape',FrameLibrary.shapes);
+  fillSelect('frameMaterial',FrameLibrary.materials);
+  fillSelect('frameColor',FrameLibrary.colors);
+  fillSelect('frameFinish',FrameLibrary.finishes);
+  fillSelect('frameLens',FrameLibrary.lenses);
+
+  fillSelect(
+    'materialFilter',
+    FrameLibrary.materials,
+    'جميع الخامات'
+  );
+
+  fillSelect(
+    'shapeFilter',
+    FrameLibrary.shapes,
+    'جميع الأشكال'
+  );
+
+});
 
 </script>
-<style>
-#screen-welcome .welcome-content {
-  gap: clamp(12px, 3dvh, 30px);
-}
 
-#screen-welcome .welcome-brand {
-  font-family: Arial, sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.19em;
-  font-size: clamp(19px, 4vw, 34px);
-}
-
-#screen-welcome .welcome-logo {
-  width: clamp(140px, 38vw, 250px);
-  max-height: 24dvh;
-  object-fit: contain;
-  border-radius: 0;
-}
-
-#screen-welcome .welcome-content h1 {
-  font-family: 'Cairo', sans-serif;
-  font-size: clamp(36px, 8vw, 76px);
-  font-weight: 900;
-  line-height: 1.4;
-}
-
-#screen-welcome .welcome-content p {
-  font-family: 'Cairo', sans-serif;
-  font-size: clamp(19px, 4.5vw, 36px);
-  color: #FFFFFF !important;
-}
-
-#screen-welcome .welcome-start {
-  width: min(90%, 600px);
-  font-size: clamp(24px, 5vw, 38px);
-  font-weight: 800;
-  background: #F5FCFF !important;
-  color: #102C80 !important;
-}
-</style>
-<style>
-#screen-welcome.active:not([hidden]) {
-    padding: 0 !important;
-    background: #102C80 !important;
-    overflow: hidden !important;
-}
-
-#screen-welcome::before,
-#screen-welcome::after {
-    display: none !important;
-}
-
-#screen-welcome .welcome-content {
-    position: relative !important;
-    display: block !important;
-    width: min(100vw, 75dvh) !important;
-    max-width: none !important;
-    aspect-ratio: 3 / 4;
-    background: url('welcome.webp') center / 100% 100% no-repeat;
-}
-
-#screen-welcome .welcome-content > :not(.welcome-start) {
-    display: none !important;
-}
-
-#screen-welcome .welcome-start {
-    position: absolute !important;
-    top: 69.4% !important;
-    left: 10.4% !important;
-    width: 79.2% !important;
-    height: 14% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    opacity: 0 !important;
-    cursor: pointer;
-}
-</style>
 </body>
-
 </html>
