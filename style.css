@@ -34,38 +34,61 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* الهوية البصرية والشعار */
+
 header {
-  background: linear-gradient(135deg,
-    #081D36, #123B70);
+  background: linear-gradient(
+    135deg, #081D36, #123B70
+  );
   color: white;
-  padding: 24px;
+  padding: 14px 24px;
+  border-bottom: 3px solid var(--cyan);
 }
 
-header h1 {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 900;
-}
-
-header p {
-  color: #B9D4F4;
-  margin: 6px 0;
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
 }
 
 .brand-logo {
   display: block;
-  max-width: 180px;
-  max-height: 90px;
+  width: 155px;
+  height: 100px;
   object-fit: contain;
-  margin: 0 auto 18px;
-  border-radius: 12px;
+  padding: 8px;
+  margin: 0;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.15);
+}
+
+header h1,
+header h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+
+header p {
+  color: #B9D4F4;
+  margin: 4px 0;
+  font-size: 14px;
+}
+
+.brand p {
+  letter-spacing: 3px;
+  font-weight: 700;
+  color: var(--cyan);
 }
 
 main {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1240px;
   margin: auto;
-  padding: 24px;
+  padding: 20px;
 }
 
 .screen {
@@ -82,16 +105,19 @@ main {
     opacity: 0;
     transform: translateY(12px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
+/* شاشة الترحيب */
+
 .hero {
-  min-height: 65dvh;
-  padding: 48px 28px;
-  border-radius: 32px;
+  min-height: 420px;
+  padding: 32px 24px;
+  border-radius: 28px;
   color: white;
   background:
     radial-gradient(
@@ -99,8 +125,12 @@ main {
       rgba(0,201,232,.22),
       transparent 45%
     ),
-    linear-gradient(145deg,
-      #081D36, #123B70, #081D36);
+    linear-gradient(
+      145deg,
+      #081D36,
+      #123B70,
+      #081D36
+    );
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -109,23 +139,25 @@ main {
 }
 
 .hero h1 {
-  font-size: clamp(32px, 6vw, 60px);
+  font-size: clamp(30px,5vw,52px);
   line-height: 1.5;
   font-weight: 900;
-  margin: 20px 0;
+  margin: 12px 0;
 }
 
 .hero p {
   color: #C5D7EC;
   max-width: 600px;
-  font-size: 18px;
-  line-height: 2;
+  font-size: 17px;
+  line-height: 1.9;
+  margin: 10px 0;
 }
 
 .hero .eyebrow {
   color: var(--cyan);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
+  letter-spacing: 2px;
 }
 
 .gold-text {
@@ -135,15 +167,20 @@ main {
 section,
 .panel {
   background: white;
-  padding: 28px;
-  margin: 18px 0;
+  padding: 24px;
+  margin: 14px 0;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
 }
 
+h1 {
+  font-size: clamp(25px,4vw,36px);
+  font-weight: 900;
+}
+
 h2 {
-  font-size: clamp(23px, 4vw, 34px);
+  font-size: clamp(22px,3vw,30px);
   font-weight: 800;
   margin-top: 0;
 }
@@ -155,6 +192,8 @@ h3 {
 p {
   line-height: 1.9;
 }
+
+/* الأزرار وحقول التحكم */
 
 button,
 select,
@@ -206,10 +245,11 @@ select:focus-visible {
 
 .primary-button {
   background: linear-gradient(
-    135deg, #0057FF, #0085FF);
+    135deg,#0057FF,#0085FF
+  );
   max-width: 480px;
   font-size: 20px;
-  min-height: 65px;
+  min-height: 60px;
 }
 
 .secondary-button {
@@ -219,6 +259,7 @@ select:focus-visible {
 
 .secondary-button:hover {
   background: #DCE8FF;
+  color: var(--blue);
 }
 
 .outline-button {
@@ -229,6 +270,7 @@ select:focus-visible {
 
 .outline-button:hover {
   background: #EAF1FF;
+  color: var(--blue);
 }
 
 select,
@@ -244,6 +286,8 @@ input[type="range"] {
   width: 100%;
   accent-color: var(--blue);
 }
+
+/* الكاميرا والتجربة الافتراضية */
 
 .stage {
   position: relative;
@@ -285,28 +329,56 @@ canvas {
   font-weight: 900;
   color: white;
   text-shadow: 0 3px 15px black;
+  pointer-events: none;
 }
+
+/* شريط مراحل التجربة */
 
 .progress-track {
   display: flex;
   gap: 8px;
-  margin: 18px 0 28px;
+  margin: 12px 0 24px;
 }
 
 .progress-step {
-  height: 6px;
+  position: relative;
   flex: 1;
-  background: #DCE5F0;
+  padding-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  background: transparent;
+}
+
+.progress-step::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 5px;
   border-radius: 20px;
+  background: #DCE5F0;
 }
 
 .progress-step.active {
+  color: var(--blue);
+  background: transparent;
+}
+
+.progress-step.active::before {
   background: var(--blue);
 }
 
 .progress-step.completed {
+  background: transparent;
+}
+
+.progress-step.completed::before {
   background: var(--cyan);
 }
+
+/* البطاقات العامة */
 
 .feature-grid,
 .frame-grid,
@@ -314,7 +386,7 @@ canvas {
 #products {
   display: grid;
   grid-template-columns:
-    repeat(auto-fit, minmax(145px, 1fr));
+    repeat(auto-fit,minmax(145px,1fr));
   gap: 16px;
 }
 
@@ -323,13 +395,15 @@ canvas {
 .category-card,
 .product {
   background: white;
+  color: var(--text);
   border: 1px solid var(--border);
   padding: 20px;
   border-radius: 20px;
   overflow-wrap: anywhere;
   transition:
     transform .2s ease,
-    border-color .2s ease;
+    border-color .2s ease,
+    box-shadow .2s ease;
 }
 
 .feature-card:hover,
@@ -337,6 +411,8 @@ canvas {
 .category-card:hover {
   transform: translateY(-3px);
   border-color: var(--blue);
+  background: #F5F8FF;
+  color: var(--navy);
 }
 
 .frame-card.selected,
@@ -363,8 +439,114 @@ canvas {
   color: white;
 }
 
+/* بطاقات الفئات بالصور المعتمدة */
+
+#screen-group .category-grid {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+#screen-group .category-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  aspect-ratio: 4 / 5;
+  min-height: 0;
+  padding: 18px 8px;
+  margin: 0;
+  border: 2px solid transparent;
+  border-radius: 22px;
+  overflow: hidden;
+  background-color: #142B45;
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  color: white;
+  box-shadow: 0 10px 25px rgba(8,29,54,.15);
+}
+
+#screen-group .category-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    transparent 42%,
+    rgba(8,29,54,.25) 58%,
+    rgba(8,29,54,.95) 88%,
+    #081D36 100%
+  );
+}
+
+#screen-group .category-card:nth-child(1) {
+  background-image: url('men.webp');
+}
+
+#screen-group .category-card:nth-child(2) {
+  background-image: url('women.webp');
+}
+
+#screen-group .category-card:nth-child(3) {
+  background-image: url('boys.webp');
+}
+
+#screen-group .category-card:nth-child(4) {
+  background-image: url('girls.webp');
+}
+
+#screen-group .category-card .feature-icon {
+  display: none;
+}
+
+#screen-group .category-card h2 {
+  color: white;
+  font-size: clamp(18px,2.3vw,27px);
+  font-weight: 900;
+  margin: 0;
+  text-shadow: 0 2px 8px rgba(0,0,0,.6);
+}
+
+#screen-group .category-card p {
+  color: #E3EDFF;
+  font-size: 12px;
+  margin: 5px 0 0;
+  line-height: 1.7;
+}
+
+#screen-group .category-card:hover,
+#screen-group .category-card:focus-visible {
+  border-color: var(--cyan);
+  box-shadow:
+    0 0 0 3px rgba(0,87,255,.15),
+    0 10px 30px rgba(0,87,255,.25);
+  transform: translateY(-4px);
+}
+
+#screen-group .category-card:active {
+  transform: scale(.98);
+  border-color: var(--cyan);
+}
+
+#screen-group .category-grid::after {
+  content: "صور تعبيرية للإطلالات، ويؤكد البائع توفر التصميم الفعلي.";
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px;
+}
+
+/* الأسعار والملخص */
+
 .price {
-  font-size: 26px;
+  display: block;
+  font-size: 24px;
   font-weight: 900;
   color: var(--blue);
 }
@@ -407,12 +589,14 @@ canvas {
 
 .navigation {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
   margin-top: 24px;
 }
 
 .navigation button {
-  flex: 1;
+  flex: 1 1 100px;
 }
 
 small,
@@ -422,42 +606,107 @@ small,
 }
 
 footer {
-  padding: 25px;
+  padding: 20px;
   color: var(--muted);
   font-size: 13px;
+}
+
+footer button {
+  max-width: 240px;
 }
 
 [hidden] {
   display: none !important;
 }
 
+/* التابلت */
+
+@media (max-width: 900px) {
+  main {
+    padding: 16px;
+  }
+
+  #screen-group .category-grid {
+    gap: 12px;
+  }
+
+  #screen-group .category-card {
+    border-radius: 18px;
+  }
+
+  #screen-group .category-card h2 {
+    font-size: 20px;
+  }
+
+  #screen-group .category-card p {
+    font-size: 11px;
+  }
+}
+
+/* الجوال والتابلت بالوضع العمودي */
+
+@media (max-width: 700px) {
+  #screen-group .category-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 12px;
+  }
+
+  #screen-group .category-card {
+    aspect-ratio: 4 / 5;
+  }
+}
+
 @media (max-width: 600px) {
   main {
-    padding: 14px;
+    padding: 10px;
   }
 
   header {
-    padding: 18px;
+    padding: 12px;
+  }
+
+  .brand {
+    gap: 12px;
+  }
+
+  .brand-logo {
+    width: 115px;
+    height: 78px;
+    padding: 5px;
+    border-radius: 12px;
+  }
+
+  header h2 {
+    font-size: 21px;
+  }
+
+  header p {
+    font-size: 12px;
   }
 
   section,
   .panel {
-    padding: 18px;
+    padding: 14px;
   }
 
   .hero {
-    padding: 32px 18px;
-    border-radius: 24px;
+    min-height: 340px;
+    padding: 24px 14px;
+    border-radius: 20px;
+  }
+
+  .hero h1 {
+    font-size: 30px;
   }
 
   .hero p {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .frame-grid,
   .category-grid,
   #products {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2,minmax(0,1fr));
     gap: 10px;
   }
 
@@ -466,10 +715,32 @@ footer {
   .category-card {
     padding: 12px;
   }
+
+  #screen-group .category-card {
+    padding: 14px 5px;
+  }
+
+  #screen-group .category-card h2 {
+    font-size: 19px;
+  }
+
+  #screen-group .category-card p {
+    font-size: 10px;
+  }
+
+  .progress-track {
+    gap: 4px;
+  }
+
+  .progress-step {
+    font-size: 9px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
