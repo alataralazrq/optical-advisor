@@ -2,124 +2,103 @@
 
 const Inventory = (() => {
 
-  const API =
-    'https://optical-advisor-api.onrender.com/granada-stock';
-
   const categories = [
-    {id:'optical',name:'نظارات طبية'},
-    {id:'sun',name:'نظارات شمسية'},
-    {id:'kids',name:'نظارات أطفال'},
-    {id:'reading',name:'نظارات قراءة'},
-    {id:'sport',name:'نظارات رياضية'}
+    {
+      id:'optical',
+      name:'نظارات طبية',
+      enabled:true
+    },
+    {
+      id:'sun',
+      name:'نظارات شمسية',
+      enabled:true
+    },
+    {
+      id:'kids',
+      name:'نظارات أطفال',
+      enabled:true
+    },
+    {
+      id:'reading',
+      name:'نظارات قراءة',
+      enabled:true
+    },
+    {
+      id:'sport',
+      name:'نظارات رياضية',
+      enabled:true
+    }
   ];
 
-  let products = [];
-  let connected = false;
-  let lastUpdate = null;
-  let pending = null;
+  const budgets = [
+    {
+      id:'economic',
+      name:'اقتصادية',
+      min:0,
+      max:150,
+      enabled:true
+    },
+    {
+      id:'standard',
+      name:'متوسطة',
+      min:150.01,
+      max:300,
+      enabled:true
+    },
+    {
+      id:'premium',
+      name:'مميزة',
+      min:300.01,
+      max:500,
+      enabled:true
+    },
+    {
+      id:'luxury',
+      name:'فاخرة',
+      min:500.01,
+      max:1000,
+      enabled:true
+    },
+    {
+      id:'exclusive',
+      name:'فئات أعلى',
+      min:1000.01,
+      max:null,
+      enabled:true
+    }
+  ];
 
-  const cacheDuration = 60000;
+  const settings = {
+    branch:'غرناطة',
+    mode:'manual',
+    stockIntegration:false,
+    currency:'SAR'
+  };
+
+  let lastUpdate = Date.now();
 
   async function load(force=false) {
 
-    if(pending) return pending;
+    lastUpdate = Date.now();
 
-    if(
-      !force &&
-      connected &&
-      lastUpdate &&
-      Date.now()-lastUpdate < cacheDuration
-    ) {
-      return getStatus();
-    }
-
-    connected = false;
-
-    pending = (async () => {
-
-      try {
-
-        const response = await fetch(API,{
-          cache:'no-store',
-          signal:AbortSignal.timeout(150000)
-        });
-
-        if(!response.ok) {
-          throw new Error('تعذر الاتصال بالمخزون');
-        }
-
-        const data = await response.json();
-
-        if(
-          data.connected !== true ||
-          !Array.isArray(data.products)
-        ) {
-          throw new Error('بيانات المخزون غير متاحة');
-        }
-
-        products = data.products
-          .filter(p =>
-            p.available === true &&
-            Number.isFinite(Number(p.price)) &&
-            Number(p.price)>0
-          )
-          .map(p => ({
-            id:String(p.id),
-            name:String(p.name || ''),
-            code:String(p.code || ''),
-            price:Number(p.price),
-            category:String(p.category || ''),
-            currency:'SAR',
-            available:true
-          }));
-
-        connected = true;
-        lastUpdate = Date.now();
-
-        return getStatus();
-
-      } catch(error) {
-
-        connected = false;
-        products = [];
-        lastUpdate = null;
-
-        return {
-          connected:false,
-          branch:'غرناطة',
-          error:'تعذر تحديث المخزون. حاول مرة أخرى.',
-          productsAvailable:0,
-          categories:[]
-        };
-
-      } finally {
-
-        pending = null;
-
-      }
-
-    })();
-
-    return pending;
+    return getStatus();
 
   }
 
   function isFresh() {
 
-    return connected &&
-      lastUpdate !== null &&
-      Date.now()-lastUpdate < cacheDuration;
+    return true;
 
   }
 
   function getStatus() {
 
-    const ready = isFresh();
-
     return {
-      connected:ready,
-      branch:'غرناطة',
-      productsAvailable:ready?products.length:0,
+      connected:true,
+      branch:settings.branch,
+      mode:'manual',
+      stockIntegration:false,
+      productsAvailable:0,
       lastUpdate,
       categories:getCategories()
     };
@@ -128,190 +107,140 @@ const Inventory = (() => {
 
   function getCategories(group) {
 
-    if(!isFresh()) return [];
-
     const child =
       group === 'boys' ||
       group === 'girls';
 
     return categories
+      .filter(c => c.enabled)
       .filter(c => {
 
         if(child) {
-          return ['kids','sun','sport'].includes(c.id);
+
+          return [
+            'kids',
+            'sun',
+            'sport'
+          ].includes(c.id);
+
         }
 
-        if(group === 'men' || group === 'women') {
+        if(
+          group === 'men' ||
+          group === 'women'
+        ) {
+
           return c.id !== 'kids';
+
         }
 
         return true;
 
       })
-      .map(c => {
-
-        const items = products.filter(
-          p => p.category === c.id
-        );
-
-        const prices = items.map(p=>p.price);
-
-        return {
-          ...c,
-          count:items.length,
-          available:items.length>0,
-          minPrice:prices.length?
-            Math.min(...prices):null,
-          maxPrice:prices.length?
-            Math.max(...prices):null
-        };
-
-      })
-      .filter(c=>c.available);
+      .map(c => ({
+        ...c,
+        available:true,
+        count:0,
+        minPrice:null,
+        maxPrice:null,
+        manual:true,
+        verified:false
+      }));
 
   }
 
   function getProducts(filters={}) {
 
-    if(!isFresh()) return [];
-
-    return products.filter(p=>{
-
-      if(
-        filters.category &&
-        p.category !== filters.category
-      ) return false;
-
-      if(
-        filters.minPrice != null &&
-        p.price < Number(filters.minPrice)
-      ) return false;
-
-      if(
-        filters.maxPrice != null &&
-        p.price > Number(filters.maxPrice)
-      ) return false;
-
-      return true;
-
-    });
+    return [];
 
   }
 
   function getPrices(category) {
 
-    const items = getProducts({category});
-
-    return [...new Set(
-      items.map(p=>p.price)
-    )].sort((a,b)=>a-b);
+    return [];
 
   }
 
   function getBudgetOptions(category) {
 
-    const items = getProducts({category});
+    const active = categories.some(c =>
+      c.id === category &&
+      c.enabled
+    );
 
-    const ranges = [
-      {
-        id:'economic',
-        name:'اقتصادية',
-        min:0,
-        max:150
-      },
-      {
-        id:'standard',
-        name:'متوسطة',
-        min:150.01,
-        max:300
-      },
-      {
-        id:'premium',
-        name:'مميزة',
-        min:300.01,
-        max:500
-      },
-      {
-        id:'luxury',
-        name:'فاخرة',
-        min:500.01,
-        max:1000
-      },
-      {
-        id:'exclusive',
-        name:'فئات أعلى',
-        min:1000.01,
-        max:null
-      }
-    ];
+    if(!active) return [];
 
-    return ranges.map(r=>{
-
-      const matches = items.filter(p=>
-        p.price >= r.min &&
-        (r.max === null || p.price <= r.max)
-      );
-
-      return {
-        ...r,
-        available:matches.length>0,
-        count:matches.length
-      };
-
-    }).filter(r=>r.available);
+    return budgets
+      .filter(b=>b.enabled)
+      .map(b=>({
+        ...b,
+        available:true,
+        count:0,
+        manual:true,
+        verified:false
+      }));
 
   }
 
   function formatPrice(price) {
 
+    if(
+      price === null ||
+      price === undefined ||
+      !Number.isFinite(Number(price))
+    ) {
+
+      return 'يحددها البائع';
+
+    }
+
     return new Intl.NumberFormat('ar-SA',{
       style:'currency',
       currency:'SAR',
       maximumFractionDigits:2
-    }).format(price);
+    }).format(Number(price));
 
   }
 
   function getPriceSummary(category) {
 
-    const prices = getPrices(category);
-
-    if(!prices.length) return null;
-
-    return {
-      min:prices[0],
-      max:prices[prices.length-1],
-      prices,
-      currency:'SAR'
-    };
+    return null;
 
   }
 
   function checkBudget(category,min,max) {
 
-    if(!isFresh()) {
+    const active = categories.some(c =>
+      c.id === category &&
+      c.enabled
+    );
+
+    const validBudget = budgets.some(b =>
+      b.enabled &&
+      b.min === Number(min) &&
+      b.max === (
+        max == null ? null : Number(max)
+      )
+    );
+
+    if(!active || !validBudget) {
 
       return {
         available:false,
         verified:false,
-        message:'يرجى تحديث بيانات المخزون أولاً.'
+        count:0,
+        message:'يرجى اختيار نوع وميزانية متاحة.'
       };
 
     }
 
-    const items = getProducts({
-      category,
-      minPrice:min,
-      maxPrice:max
-    });
-
     return {
-      available:items.length>0,
-      verified:true,
-      count:items.length,
-      message:items.length>0
-        ? 'توجد مجموعات منتجات ضمن ميزانيتك. يؤكد البائع توفر الشكل والخامة والمقاس المطلوب.'
-        : 'لا توجد مجموعات منتجات ضمن هذه الميزانية حالياً.'
+      available:true,
+      verified:false,
+      count:0,
+      manual:true,
+      message:
+        'تم تحديد ميزانيتك المفضلة. يؤكد البائع السعر النهائي والتصميم المتوفر في الفرع.'
     };
 
   }
@@ -323,7 +252,7 @@ const Inventory = (() => {
     );
 
     return {
-      branch:'غرناطة',
+      branch:settings.branch,
       group:options.group || '',
       category:options.category || '',
       categoryName:category?
@@ -339,9 +268,21 @@ const Inventory = (() => {
       budgetMin:options.budgetMin ?? null,
       budgetMax:options.budgetMax ?? null,
       virtual:true,
+      mode:'manual',
+      stockIntegration:false,
+      stockVerified:false,
       stockReserved:false,
+      priceConfirmed:false,
       submitted:false,
       createdAt:new Date().toISOString()
+    };
+
+  }
+
+  function getSettings() {
+
+    return {
+      ...settings
     };
 
   }
@@ -357,7 +298,8 @@ const Inventory = (() => {
     getPriceSummary,
     formatPrice,
     checkBudget,
-    createSelection
+    createSelection,
+    getSettings
   };
 
 })();
