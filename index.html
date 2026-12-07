@@ -2,7 +2,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#164BC5">
@@ -914,5 +913,43 @@ document.addEventListener(
   color: #102C80 !important;
 }
 </style>
+<style>
+#screen-welcome.active:not([hidden]) {
+    padding: 0 !important;
+    background: #102C80 !important;
+    overflow: hidden !important;
+}
+
+#screen-welcome::before,
+#screen-welcome::after {
+    display: none !important;
+}
+
+#screen-welcome .welcome-content {
+    position: relative !important;
+    display: block !important;
+    width: min(100vw, 75dvh) !important;
+    max-width: none !important;
+    aspect-ratio: 3 / 4;
+    background: url('welcome.webp') center / 100% 100% no-repeat;
+}
+
+#screen-welcome .welcome-content > :not(.welcome-start) {
+    display: none !important;
+}
+
+#screen-welcome .welcome-start {
+    position: absolute !important;
+    top: 69.4% !important;
+    left: 10.4% !important;
+    width: 79.2% !important;
+    height: 14% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+    cursor: pointer;
+}
+</style>
 </body>
+
 </html>
