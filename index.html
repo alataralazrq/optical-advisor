@@ -1,758 +1,734 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+
 <head>
+
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>الإطار الأزرق | المستشار الذكي</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#edf4ff;color:#12365c;font-family:Arial,sans-serif;text-align:center}
-header{background:#005bbb;color:white;padding:25px}
-main{max-width:750px;margin:auto;padding:20px}
-section{background:white;padding:20px;margin:15px 0;border-radius:18px}
-button,select,input[type=text]{width:100%;padding:15px;margin:7px 0;border-radius:12px;font-size:18px}
-button{background:#005bbb;color:white;border:0;cursor:pointer}
-button:disabled{opacity:.5}
-select,input[type=text]{background:white;color:#12365c;border:1px solid #ccd9eb}
-.stage{position:relative;overflow:hidden;border-radius:16px;background:#dce8f8}
-video{display:block;width:100%;transform:scaleX(-1)}
-canvas{display:block;width:100%}
-#guide{position:absolute;top:10%;left:25%;width:50%;height:80%;border:3px dashed white;border-radius:50%;pointer-events:none}
-#count{position:absolute;top:35%;width:100%;font-size:70px;color:white;text-shadow:0 2px 8px black}
-[hidden]{display:none!important}
-small{color:#64748b;line-height:1.8}
-#products{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
-.product{border:1px solid #dce8f8;border-radius:15px;padding:12px;overflow-wrap:anywhere}
-.product button{font-size:15px;padding:10px}
-.available{color:#16803c}
-.price{font-size:22px;font-weight:bold;color:#005bbb}
-#selection{background:#edf4ff;border-radius:12px;padding:12px;white-space:pre-line}
-</style>
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<meta name="theme-color" content="#081D36">
+
+<title>مستشار الإطار الأزرق الذكي</title>
+
+<link rel="stylesheet" href="style.css">
+
+<script defer
+src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js">
+</script>
+
+<script defer src="frames.js"></script>
+<script defer src="inventory.js"></script>
+<script defer src="app.js"></script>
+
 </head>
+
 <body>
 
 <header>
-<h1>الإطار الأزرق</h1>
-<p>مستشار النظارات الذكي</p>
+
+  <div class="brand">
+
+    <img
+      class="brand-logo"
+      src="https://alataralzraq.daftara.com/files/images/site-logos/65a7f1f9856a8_شعار_المؤسسة.jpeg"
+      alt="الإطار الأزرق"
+      onerror="this.hidden=true"
+    >
+
+    <div>
+      <h2>الإطار الأزرق</h2>
+      <p>BLUE FRAME</p>
+    </div>
+
+  </div>
+
+  <p>مستشارك الذكي لاختيار النظارات</p>
+
 </header>
 
 <main>
 
-<h2>مرحباً بك في فرع غرناطة</h2>
-<p>اكتشف الإطار المناسب لملامح وجهك</p>
+<div class="progress-track">
 
-<section>
-<p>بموافقتك يمكنك تشغيل الكاميرا والتقاط صورة لتجربة النظارات. لا يتم رفع الصورة إلى الخادم.</p>
+  <span class="progress-step">البداية</span>
+  <span class="progress-step">الفئة</span>
+  <span class="progress-step">النوع</span>
+  <span class="progress-step">التصوير</span>
+  <span class="progress-step">التجربة</span>
+  <span class="progress-step">الميزانية</span>
+  <span class="progress-step">الاختيار</span>
 
-<button onclick="startCamera()">تشغيل الكاميرا والموافقة</button>
-
-<div class="stage">
-<video id="video" autoplay playsinline muted hidden></video>
-<div id="guide" hidden></div>
-<canvas id="photo" hidden></canvas>
-<div id="count"></div>
 </div>
 
-<p id="status">ضع وجهك داخل الإطار الإرشادي</p>
+<!-- WELCOME -->
 
-<button id="capture" onclick="capturePhoto()" disabled>
-التقاط الصورة بعد 3 ثوانٍ
-</button>
+<section id="screen-welcome"
+class="screen active">
 
-<button onclick="startCamera()">إعادة التصوير</button>
-<button onclick="stopCamera()">إيقاف الكاميرا</button>
-</section>
+  <div class="hero">
 
-<section>
-<h2>مستشارك الشخصي</h2>
+    <span class="eyebrow">
+      BLUE FRAME SMART ADVISOR
+    </span>
 
-<button onclick="autoAnalyze()">تحليل الوجه تلقائياً</button>
+    <h1>
+      لكل وجه جماله
+      <br>
+      <span class="gold-text">
+        ولكل إطلالة إطارها
+      </span>
+    </h1>
 
-<select id="face" onchange="recommend()">
-<option value="">اختر شكل الوجه</option>
-<option value="round">دائري</option>
-<option value="square">مربع</option>
-<option value="oval">بيضاوي</option>
-<option value="long">طويل</option>
-</select>
+    <p>
+      اكتشف النظارات التي تناسب ملامح وجهك
+      وجربها افتراضياً قبل الاختيار.
+    </p>
 
-<p id="result"></p>
-</section>
+    <button
+      class="primary-button"
+      onclick="Advisor.begin()">
+      ابدأ تجربتك الآن
+    </button>
 
-<section>
-<h2>جرب النظارات افتراضياً</h2>
+    <p>تجربة ذكية ومخصصة لك</p>
 
-<select id="shape" onchange="draw()">
-<option value="none">اختر شكل النظارة</option>
-<option value="square">مستطيلة</option>
-<option value="round">دائرية</option>
-<option value="oval">بيضاوية</option>
-</select>
+  </div>
 
-<select id="color" onchange="draw()">
-<option value="#111111">أسود</option>
-<option value="#996515">ذهبي</option>
-<option value="#005bbb">أزرق</option>
-<option value="#70452c">بني</option>
-<option value="#aaaaaa">فضي</option>
-</select>
+  <div class="feature-grid">
 
-<p>اضغط على الصورة عند منتصف العينين لضبط مكان النظارة</p>
+    <div class="feature-card">
+      <div class="feature-icon">◎</div>
+      <h3>تحليل ملامح الوجه</h3>
+      <p>ترشيحات تناسب شكل وجهك</p>
+    </div>
 
-<label>حجم النظارة</label>
+    <div class="feature-card">
+      <div class="feature-icon">◉</div>
+      <h3>تجربة افتراضية</h3>
+      <p>شاهد النظارة على وجهك</p>
+    </div>
 
-<input id="size" type="range" min="10" max="95" value="48" oninput="draw()">
+    <div class="feature-card">
+      <div class="feature-icon">◇</div>
+      <h3>خيارات متنوعة</h3>
+      <p>أشكال وألوان وخامات متعددة</p>
+    </div>
 
-</section>
+    <div class="feature-card">
+      <div class="feature-icon">✓</div>
+      <h3>أسعار تناسبك</h3>
+      <p>حسب بيانات مخزون الفرع</p>
+    </div>
 
-<section>
-
-<h2>النظارات المتوفرة في غرناطة</h2>
-
-<button onclick="loadCatalog()">
-استعراض النظارات المتوفرة
-</button>
-
-<p id="catalogStatus">اضغط لاستعراض المخزون</p>
-
-<select id="category" onchange="renderCatalog()">
-<option value="">جميع الأقسام</option>
-</select>
-
-<input id="productSearch" type="text" placeholder="ابحث باسم النظارة أو الكود" oninput="renderCatalog()">
-
-<div id="selection" hidden></div>
-
-<div id="products"></div>
-
-<small>
-الأسعار من دفترة. يؤكد البائع السعر النهائي والتوفر.
-</small>
+  </div>
 
 </section>
 
-<button onclick="resetSession()">
-إنهاء الجلسة وحذف الصورة
-</button>
+<!-- GROUP -->
 
-<small>
-نسخة تجريبية 4 - المخزون من دفترة والتجربة الافتراضية رسومات تقريبية وليست صور المنتجات الفعلية.
-</small>
+<section id="screen-group"
+class="screen" hidden>
+
+  <h1>اختر فئتك</h1>
+
+  <p>إطلالة تناسب شخصيتك</p>
+
+  <div class="category-grid">
+
+    <button
+      class="category-card"
+      onclick="Advisor.chooseGroup('men')">
+
+      <span class="feature-icon">👨</span>
+      <h2>رجالي</h2>
+      <p>كلاسيكي وعصري ورياضي</p>
+
+    </button>
+
+    <button
+      class="category-card"
+      onclick="Advisor.chooseGroup('women')">
+
+      <span class="feature-icon">👩</span>
+      <h2>نسائي</h2>
+      <p>أناقة وتنوع وتميز</p>
+
+    </button>
+
+    <button
+      class="category-card"
+      onclick="Advisor.chooseGroup('boys')">
+
+      <span class="feature-icon">👦</span>
+      <h2>أطفال - أولاد</h2>
+      <p>راحة وألوان متنوعة</p>
+
+    </button>
+
+    <button
+      class="category-card"
+      onclick="Advisor.chooseGroup('girls')">
+
+      <span class="feature-icon">👧</span>
+      <h2>أطفال - بنات</h2>
+      <p>تصاميم مرحة وعصرية</p>
+
+    </button>
+
+  </div>
+
+  <div class="navigation">
+
+    <button class="outline-button"
+    onclick="Advisor.back()">
+      رجوع
+    </button>
+
+  </div>
+
+</section>
+
+<!-- CATEGORY -->
+
+<section id="screen-category"
+class="screen" hidden>
+
+  <h1>ما نوع النظارة التي تبحث عنها؟</h1>
+
+  <p id="catalogStatus"
+  role="status">
+    جاري التحقق من المخزون...
+  </p>
+
+  <div id="categoryList"
+  class="category-grid"></div>
+
+  <p>
+    الأسعار حسب مجموعات المنتجات المتوفرة
+    في فرع غرناطة.
+  </p>
+
+  <div class="navigation">
+
+    <button class="outline-button"
+    onclick="Advisor.back()">
+      رجوع
+    </button>
+
+    <button class="secondary-button"
+    onclick="Advisor.loadCategories()">
+      تحديث المخزون
+    </button>
+
+  </div>
+
+</section>
+
+<!-- CAMERA -->
+
+<section id="screen-camera"
+class="screen" hidden>
+
+  <h1>لنكتشف الإطار المناسب لك</h1>
+
+  <p>
+    ضع وجهك أمام الكاميرا
+    في إضاءة واضحة.
+  </p>
+
+  <div class="panel">
+
+    <label>
+
+      <input type="checkbox"
+      id="cameraConsent">
+
+      أوافق على استخدام الكاميرا
+      لتحليل ملامح الوجه والتجربة الافتراضية.
+      وفي حال كان المستخدم طفلاً،
+      أؤكد موافقة ولي الأمر.
+
+    </label>
+
+    <p>
+      تتم معالجة الصورة داخل الجهاز
+      ولا يتم إرسالها إلى دفترة.
+    </p>
+
+  </div>
+
+  <div class="stage">
+
+    <video id="video"
+    autoplay muted playsinline>
+    </video>
+
+    <div id="guide"></div>
+
+    <div id="count"
+    aria-live="polite"></div>
+
+  </div>
+
+  <p id="cameraStatus"
+  role="status"></p>
+
+  <div class="navigation">
+
+    <button class="outline-button"
+    onclick="Advisor.back()">
+      رجوع
+    </button>
+
+    <button class="secondary-button"
+    onclick="Advisor.startCamera()">
+      تشغيل الكاميرا
+    </button>
+
+    <button class="primary-button"
+    onclick="Advisor.capture()">
+      التقاط الصورة
+    </button>
+
+  </div>
+
+</section>
+
+<!-- TRY ON -->
+
+<section id="screen-tryon"
+class="screen" hidden>
+
+  <h1>صمم إطلالتك بنفسك</h1>
+
+  <div class="panel">
+
+    <p id="analysisStatus"
+    role="status"></p>
+
+    <h3 id="faceResult"></h3>
+
+    <p id="recommendation"></p>
+
+  </div>
+
+  <div class="stage">
+
+    <canvas id="photo"></canvas>
+
+  </div>
+
+  <p>
+    يمكنك لمس الصورة لتعديل موقع النظارة.
+  </p>
+
+  <div class="navigation">
+
+    <button class="outline-button"
+    onclick="Advisor.moveFrame(0,-1)">
+      ↑
+    </button>
+
+    <button class="outline-button"
+    onclick="Advisor.moveFrame(0,1)">
+      ↓
+    </button>
+
+    <button class="outline-button"
+    onclick="Advisor.moveFrame(-1,0)">
+      ←
+    </button>
+
+    <button class="outline-button"
+    onclick="Advisor.moveFrame(1,0)">
+      →
+    </button>
+
+    <button class="secondary-button"
+    onclick="Advisor.retake()">
+      إعادة التصوير
+    </button>
+
+  </div>
+
+  <div class="panel">
+
+    <h2>تخصيص النظارة</h2>
+
+    <h3 id="selectedFrame"></h3>
+
+    <div class="feature-grid">
+
+      <div>
+
+        <label for="frameShape">
+          شكل الإطار
+        </label>
+
+        <select id="frameShape"
+        onchange="Advisor.customize('shape',this.value)">
+        </select>
+
+      </div>
+
+      <div>
+
+        <label for="frameMaterial">
+          الخامة
+        </label>
+
+        <select id="frameMaterial"
+        onchange="Advisor.customize('material',this.value)">
+        </select>
+
+      </div>
+
+      <div>
+
+        <label for="frameColor">
+          لون الإطار
+        </label>
+
+        <select id="frameColor"
+        onchange="Advisor.customize('color',this.value)">
+        </select>
+
+      </div>
+
+      <div>
+
+        <label for="frameFinish">
+          التشطيب
+        </label>
+
+        <select id="frameFinish"
+        onchange="Advisor.customize('finish',this.value)">
+        </select>
+
+      </div>
+
+      <div>
+
+        <label for="frameLens">
+          نوع العدسات
+        </label>
+
+        <select id="frameLens"
+        onchange="Advisor.customize('lens',this.value)">
+        </select>
+
+      </div>
+
+      <div>
+
+        <label for="frameThickness">
+          سماكة الإطار
+        </label>
+
+        <input type="range"
+        id="frameThickness"
+        min="0.005"
+        max="0.06"
+        step="0.001"
+        value="0.025"
+        oninput="Advisor.customize('thickness',this.value)">
+
+      </div>
+
+      <div>
+
+        <label for="frameSize">
+          عرض الإطار
+        </label>
+
+        <input type="range"
+        id="frameSize"
+        min="70"
+        max="135"
+        step="1"
+        value="100"
+        oninput="Advisor.customize('size',this.value)">
+
+      </div>
+
+      <div>
+
+        <label for="frameHeight">
+          ارتفاع العدسات
+        </label>
+
+        <input type="range"
+        id="frameHeight"
+        min="0.7"
+        max="1.3"
+        step="0.01"
+        value="1"
+        oninput="Advisor.customize('heightScale',this.value)">
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="panel">
+
+    <h2>النظارات المقترحة لك</h2>
+
+    <div class="feature-grid">
+
+      <div>
+
+        <label for="materialFilter">
+          تصفية حسب الخامة
+        </label>
+
+        <select id="materialFilter"
+        onchange="Advisor.renderDesigns()">
+        </select>
+
+      </div>
+
+      <div>
+
+        <label for="shapeFilter">
+          تصفية حسب الشكل
+        </label>
+
+        <select id="shapeFilter"
+        onchange="Advisor.renderDesigns()">
+        </select>
+
+      </div>
+
+    </div>
+
+    <label>
+
+      <input type="checkbox"
+      id="includeUnisex"
+      onchange="Advisor.renderDesigns()">
+
+      عرض التصاميم المشتركة
+
+    </label>
+
+    <p id="frameCount"></p>
+
+    <div id="frameList"
+    class="frame-grid"></div>
+
+  </div>
+
+  <p>
+    التصاميم افتراضية لأغراض التجربة،
+    والمقاسات إرشادية.
+    يؤكد البائع توفر التصميم والمقاس الفعلي.
+  </p>
+
+  <div class="navigation">
+
+    <button class="outline-button"
+    onclick="Advisor.back()">
+      رجوع
+    </button>
+
+    <button class="primary-button"
+    onclick="Advisor.openBudget()">
+      اعتمد اختياري وحدد الميزانية
+    </button>
+
+  </div>
+
+</section>
+
+<!-- BUDGET -->
+
+<section id="screen-budget"
+class="screen" hidden>
+
+  <h1>أناقتك ضمن ميزانيتك</h1>
+
+  <p>
+    اختر الفئة السعرية المناسبة لك
+    من مجموعات المنتجات المتاحة.
+  </p>
+
+  <p id="budgetStatus"
+  role="status"></p>
+
+  <div id="budgetList"
+  class="category-grid"></div>
+
+  <div class="navigation">
+
+    <button class="outline-button"
+    onclick="Advisor.back()">
+      رجوع للتجربة
+    </button>
+
+    <button class="secondary-button"
+    onclick="Advisor.openBudget()">
+      تحديث الأسعار
+    </button>
+
+  </div>
+
+</section>
+
+<!-- SUMMARY -->
+
+<section id="screen-summary"
+class="screen" hidden>
+
+  <h1>اختيار رائع!</h1>
+
+  <p>
+    أصبحت تفضيلات نظارتك جاهزة.
+  </p>
+
+  <div class="summary-card"
+  id="selection"></div>
+
+  <div class="panel">
+
+    <h2>الخطوة التالية</h2>
+
+    <p id="summaryStatus"
+    role="status"></p>
+
+    <p>
+      سيقوم البائع بمساعدتك في اختيار
+      الإطار الفعلي الأقرب لتفضيلاتك
+      والتأكد من المقاس والسعر النهائي.
+    </p>
+
+  </div>
+
+  <div class="navigation">
+
+    <button class="outline-button"
+    onclick="Advisor.back()">
+      إعادة التجربة
+    </button>
+
+    <button class="primary-button"
+    onclick="Advisor.resetSession()">
+      إنهاء التجربة
+    </button>
+
+  </div>
+
+</section>
 
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js"></script>
+<footer>
+
+  <p>
+    الإطار الأزرق | BLUE FRAME
+  </p>
+
+  <p>
+    مستشار النظارات الذكي - فرع غرناطة
+  </p>
+
+  <button class="outline-button"
+  onclick="Advisor.resetSession()">
+    بدء جلسة جديدة
+  </button>
+
+</footer>
 
 <script>
 
-const $ = id => document.getElementById(id);
+document.addEventListener(
+  'DOMContentLoaded',
+  function(){
 
-const video = $('video');
-const photo = $('photo');
-const ctx = photo.getContext('2d');
-const original = document.createElement('canvas');
+    function fillSelect(
+      id,items,allLabel
+    ){
 
-let stream = null;
-let timer = null;
-let ready = false;
-let session = 0;
+      const select =
+        document.getElementById(id);
 
-let px = .5;
-let py = .42;
-let angle = 0;
+      if(!select) return;
 
-let mesh = null;
-let analyzing = false;
+      select.replaceChildren();
 
-let catalogProducts = [];
-let catalogRequest = 0;
+      if(allLabel){
 
-async function startCamera(){
+        const option =
+          document.createElement('option');
 
-resetSession();
+        option.value = '';
+        option.textContent = allLabel;
 
-const current = session;
+        select.appendChild(option);
 
-try{
+      }
 
-const s = await navigator.mediaDevices.getUserMedia({
-video:{facingMode:'user'},
-audio:false
-});
+      items.forEach(item=>{
 
-if(current !== session){
-s.getTracks().forEach(t=>t.stop());
-return;
-}
+        const option =
+          document.createElement('option');
 
-stream = s;
+        option.value =
+          item.id ?? item.value;
 
-video.srcObject = stream;
-video.hidden = false;
+        option.textContent = item.name;
 
-$('guide').hidden = false;
+        select.appendChild(option);
 
-await video.play();
+      });
 
-if(current !== session)return;
+    }
 
-$('capture').disabled = false;
+    fillSelect(
+      'frameShape',
+      FrameLibrary.shapes
+    );
 
-$('status').textContent =
-'ضع وجهك داخل الإطار ثم اضغط التقاط الصورة';
+    fillSelect(
+      'frameMaterial',
+      FrameLibrary.materials
+    );
 
-}catch(e){
+    fillSelect(
+      'frameColor',
+      FrameLibrary.colors
+    );
 
-if(current === session){
+    fillSelect(
+      'frameFinish',
+      FrameLibrary.finishes
+    );
 
-stopCamera();
+    fillSelect(
+      'frameLens',
+      FrameLibrary.lenses
+    );
 
-$('status').textContent =
-'يرجى السماح باستخدام الكاميرا';
+    fillSelect(
+      'materialFilter',
+      FrameLibrary.materials,
+      'جميع الخامات'
+    );
 
-}
+    fillSelect(
+      'shapeFilter',
+      FrameLibrary.shapes,
+      'جميع الأشكال'
+    );
 
-}
-
-}
-
-function stopCamera(){
-
-session++;
-
-clearInterval(timer);
-timer = null;
-
-$('count').textContent = '';
-
-if(stream){
-stream.getTracks().forEach(t=>t.stop());
-}
-
-stream = null;
-
-video.srcObject = null;
-video.hidden = true;
-
-$('guide').hidden = true;
-$('capture').disabled = true;
-
-}
-
-function capturePhoto(){
-
-if(!stream || !video.videoWidth || timer)return;
-
-$('capture').disabled = true;
-
-let n = 3;
-
-$('count').textContent = n;
-
-timer = setInterval(()=>{
-
-n--;
-
-$('count').textContent = n > 0 ? n : '';
-
-if(n === 0){
-
-clearInterval(timer);
-
-timer = null;
-
-if(!stream || !video.videoWidth)return;
-
-original.width = video.videoWidth;
-original.height = video.videoHeight;
-
-const c = original.getContext('2d');
-
-c.translate(original.width,0);
-c.scale(-1,1);
-c.drawImage(video,0,0);
-
-ready = true;
-
-stopCamera();
-
-photo.hidden = false;
-
-$('status').textContent = 'تم التقاط الصورة';
-
-draw();
-
-autoAnalyze();
-
-}
-
-},1000);
-
-}
-
-function recommend(){
-
-const choices = {
-
-round:'نقترح الإطارات المستطيلة',
-
-square:'نقترح الإطارات الدائرية أو البيضاوية',
-
-oval:'تناسبك أشكال متعددة من الإطارات',
-
-long:'نقترح الإطارات العريضة'
-
-};
-
-$('result').textContent =
-choices[$('face').value] || '';
-
-}
-
-function draw(){
-
-if(!ready)return;
-
-photo.width = original.width;
-photo.height = original.height;
-
-ctx.drawImage(original,0,0);
-
-const shape = $('shape').value;
-
-if(shape === 'none')return;
-
-const total =
-photo.width * Number($('size').value) / 100;
-
-const w = total * .43;
-const h = shape === 'round' ? w : w * .65;
-const d = total * .54;
-
-ctx.save();
-
-ctx.translate(
-photo.width * px,
-photo.height * py
+  }
 );
-
-ctx.rotate(angle);
-
-ctx.strokeStyle = $('color').value;
-
-ctx.lineWidth = Math.max(3,total*.025);
-
-for(const x of [-d/2,d/2]){
-
-ctx.beginPath();
-
-if(shape === 'square'){
-
-ctx.roundRect(x-w/2,-h/2,w,h,h*.15);
-
-}else{
-
-ctx.ellipse(x,0,w/2,h/2,0,0,Math.PI*2);
-
-}
-
-ctx.stroke();
-
-}
-
-ctx.beginPath();
-
-ctx.moveTo(-d/2+w/2,0);
-ctx.lineTo(d/2-w/2,0);
-
-ctx.stroke();
-
-ctx.restore();
-
-}
-
-photo.addEventListener('click',e=>{
-
-const r = photo.getBoundingClientRect();
-
-px = (e.clientX-r.left)/r.width;
-py = (e.clientY-r.top)/r.height;
-
-draw();
-
-});
-
-async function autoAnalyze(){
-
-if(!ready){
-
-alert('يرجى التقاط صورة الوجه أولاً');
-
-return;
-
-}
-
-if(analyzing)return;
-
-const current = session;
-
-analyzing = true;
-
-$('status').textContent =
-'جاري تحليل ملامح الوجه تلقائياً...';
-
-try{
-
-if(!mesh){
-
-mesh = new FaceMesh({
-
-locateFile:file=>
-'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/'+file
-
-});
-
-mesh.setOptions({
-
-maxNumFaces:1,
-refineLandmarks:true,
-minDetectionConfidence:.6,
-minTrackingConfidence:.6
-
-});
-
-}
-
-mesh.onResults(results=>{
-
-if(current !== session || !ready)return;
-
-const points = results.multiFaceLandmarks?.[0];
-
-if(!points){
-
-$('status').textContent =
-'لم يتم تحديد الوجه. أعد التصوير أو استخدم الضبط اليدوي.';
-
-return;
-
-}
-
-const w = original.width;
-const h = original.height;
-
-const distance = (a,b)=>Math.hypot(
-(a.x-b.x)*w,
-(a.y-b.y)*h
-);
-
-let a = points[468] || points[33];
-let b = points[473] || points[263];
-
-if(a.x > b.x)[a,b]=[b,a];
-
-px = (a.x+b.x)/2;
-py = (a.y+b.y)/2;
-
-angle = Math.atan2(
-(b.y-a.y)*h,
-(b.x-a.x)*w
-);
-
-$('size').value = Math.max(
-10,
-Math.min(95,distance(a,b)/.54/w*100)
-);
-
-const faceWidth = distance(points[234],points[454]);
-
-const faceHeight = distance(points[10],points[152]);
-
-const jawWidth = distance(points[172],points[397]);
-
-const ratio = faceHeight/faceWidth;
-const jawRatio = jawWidth/faceWidth;
-
-let face = 'oval';
-
-if(ratio > 1.55){
-
-face = 'long';
-
-}else if(ratio < 1.30){
-
-face = jawRatio > .80 ? 'square' : 'round';
-
-}
-
-$('face').value = face;
-
-recommend();
-
-const names = {
-
-round:'دائري',
-square:'مربع',
-oval:'بيضاوي',
-long:'طويل'
-
-};
-
-$('result').textContent =
-'شكل وجهك التقديري: '+names[face]+' - '+$('result').textContent;
-
-if($('shape').value === 'none'){
-
-$('shape').value =
-face === 'round' ? 'square' :
-face === 'square' ? 'round' : 'oval';
-
-}
-
-$('status').textContent =
-'تم تحليل الوجه وضبط النظارة تلقائياً';
-
-draw();
-
-});
-
-await mesh.send({image:original});
-
-}catch(e){
-
-if(current === session){
-
-$('status').textContent =
-'تعذر التحليل التلقائي. يمكنك استخدام الضبط اليدوي.';
-
-}
-
-console.error(e);
-
-}finally{
-
-analyzing = false;
-
-}
-
-}
-
-async function loadCatalog(){
-
-const request = ++catalogRequest;
-
-catalogProducts = [];
-
-$('products').replaceChildren();
-
-$('selection').hidden = true;
-
-$('catalogStatus').textContent =
-'جاري جلب مخزون غرناطة، يرجى الانتظار...';
-
-try{
-
-const response = await fetch(
-
-'https://optical-advisor-api.onrender.com/granada-stock',
-
-{
-cache:'no-store',
-signal:AbortSignal.timeout(150000)
-}
-
-);
-
-if(!response.ok)throw new Error('Inventory unavailable');
-
-const data = await response.json();
-
-if(request !== catalogRequest)return;
-
-if(!data.connected || !Array.isArray(data.products)){
-
-throw new Error('Invalid catalog');
-
-}
-
-catalogProducts = data.products.filter(p=>
-
-p.available === true &&
-Number.isFinite(Number(p.price)) &&
-Number(p.price)>0
-
-);
-
-$('category').replaceChildren(
-new Option('جميع الأقسام','')
-);
-
-for(const c of data.categories || []){
-
-$('category').add(
-new Option(c.name+' ('+c.count+')',c.id)
-);
-
-}
-
-renderCatalog();
-
-}catch(e){
-
-if(request === catalogRequest){
-
-$('catalogStatus').textContent =
-'تعذر جلب المخزون. اضغط استعراض النظارات للمحاولة مجدداً.';
-
-}
-
-}
-
-}
-
-function renderCatalog(){
-
-const category = $('category').value;
-
-const q = $('productSearch').value.trim().toLowerCase();
-
-const items = catalogProducts.filter(p=>
-
-(!category || p.category === category) &&
-
-(!q ||
-String(p.name).toLowerCase().includes(q) ||
-String(p.code || '').toLowerCase().includes(q))
-
-);
-
-$('products').replaceChildren();
-
-$('catalogStatus').textContent =
-'عدد الأصناف المعروضة: '+items.length;
-
-for(const p of items){
-
-const card = document.createElement('div');
-
-card.className = 'product';
-
-const name = document.createElement('h3');
-
-name.textContent = p.name;
-
-const type = document.createElement('p');
-
-type.textContent = p.categoryName;
-
-const price = document.createElement('p');
-
-price.className = 'price';
-
-price.textContent = p.price+' ريال';
-
-const available = document.createElement('p');
-
-available.className = 'available';
-
-available.textContent = 'متوفر حسب آخر تحديث';
-
-const button = document.createElement('button');
-
-button.textContent = 'اختيار النظارة';
-
-button.onclick = ()=>selectProduct(p);
-
-card.append(name,type,price,available,button);
-
-$('products').append(card);
-
-}
-
-}
-
-function selectProduct(p){
-
-$('selection').hidden = false;
-
-$('selection').textContent =
-
-'اختيارك: '+p.name+'\n'+
-
-'السعر: '+p.price+' ريال\n'+
-
-'كود المنتج: '+(p.code || p.id)+'\n'+
-
-'فرع غرناطة\n'+
-
-'اعرض هذا الاختيار على البائع لإكمال عملية الشراء. لم يتم إرسال طلب إلكتروني بعد.';
-
-$('selection').scrollIntoView({
-
-behavior:'smooth',
-
-block:'center'
-
-});
-
-}
-
-function resetSession(){
-
-stopCamera();
-
-ready = false;
-
-original.width = 0;
-original.height = 0;
-
-photo.width = 0;
-photo.height = 0;
-
-photo.hidden = true;
-
-px = .5;
-py = .42;
-angle = 0;
-
-$('face').value = '';
-
-$('shape').value = 'none';
-
-$('color').selectedIndex = 0;
-
-$('size').value = 48;
-
-$('result').textContent = '';
-
-$('status').textContent =
-'ابدأ جلسة جديدة بتشغيل الكاميرا';
-
-catalogRequest++;
-
-catalogProducts = [];
-
-$('products').replaceChildren();
-
-$('selection').textContent = '';
-
-$('selection').hidden = true;
-
-$('productSearch').value = '';
-
-$('category').replaceChildren(
-new Option('جميع الأقسام','')
-);
-
-$('catalogStatus').textContent =
-'اضغط لاستعراض المخزون';
-
-}
-
-window.addEventListener('pagehide',resetSession);
 
 </script>
 
 </body>
+
 </html>
