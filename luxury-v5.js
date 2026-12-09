@@ -2224,3 +2224,1050 @@
   }
 
 })();
+
+/* ==========================================
+   THE BLUE FRAME - V5.1
+   LUXURY BEAUTY EDITION
+   ========================================== */
+
+(() => {
+
+  'use strict';
+
+  function init() {
+
+    const $ = id => document.getElementById(id);
+    const root = $('contactExperience');
+    const tryon = $('contactTryon');
+    const finish = $('contactFinish');
+
+    if (!root || $('luxury51-style')) return;
+
+    const style = document.createElement('style');
+    style.id = 'luxury51-style';
+
+    style.textContent = `
+
+      #contactExperience.luxury-v5 {
+
+        --lux-navy:#123B83;
+        --lux-gold:#B89B72;
+        --lux-pearl:#FAF7F2;
+        --lux-muted:#62554E;
+
+        font-family:Tahoma,Arial,sans-serif;
+        color:#181818;
+        background:#FAF7F2;
+        padding:18px;
+        border-radius:24px;
+
+      }
+
+      #contactExperience button {
+        font-family:inherit;
+      }
+
+      #contactExperience h1 {
+
+        color:#650F32 !important;
+        font-size:clamp(27px,5vw,42px) !important;
+        font-weight:800;
+        line-height:1.5;
+
+      }
+
+      #contactExperience h2 {
+
+        color:#181818 !important;
+        font-size:24px !important;
+        font-weight:800;
+
+      }
+
+      #contactExperience p {
+
+        font-size:15px;
+        line-height:1.9;
+        color:#51443D;
+
+      }
+
+      .lux5-signature {
+
+        color:#123B83;
+        font-family:Arial,sans-serif;
+        font-size:16px;
+        font-weight:800;
+        letter-spacing:3px;
+
+      }
+
+      .lux5-signature small {
+
+        color:#650F32;
+        font-size:10px;
+        font-weight:700;
+
+      }
+
+      .lux5-divider {
+        color:#B89B72;
+      }
+
+      .lux5-intro {
+
+        color:#650F32 !important;
+        font-size:16px !important;
+        font-weight:700;
+
+      }
+
+      /* BRAND COLLECTION */
+
+      #contactExperience
+      #contactBrandList .lux5-brand {
+
+        border:1px solid #D8C7AE;
+        border-radius:20px !important;
+        background:#FFFFFF;
+        box-shadow:0 8px 24px #18181812;
+
+      }
+
+      .lux5-brand-visual {
+
+        background:linear-gradient(
+          145deg,
+          var(--brand-dark),
+          var(--brand-color)
+        );
+
+      }
+
+      .lux5-brand-monogram {
+
+        color:#E8D5B8;
+        font-family:Georgia,serif;
+        font-size:clamp(65px,14vw,110px);
+        text-shadow:0 8px 25px #00000035;
+
+      }
+
+      .lux5-brand-body {
+
+        background:#FFFFFF;
+        padding:16px 10px;
+
+      }
+
+      .lux5-brand-name {
+
+        color:#181818;
+        font-family:Arial,sans-serif;
+        font-weight:800;
+        font-size:clamp(17px,3.5vw,26px);
+        letter-spacing:1px;
+
+      }
+
+      .lux5-brand-slogan {
+
+        color:#51443D;
+        font-size:14px;
+        font-weight:600;
+
+      }
+
+      .lux5-brand-count {
+
+        background:#FAF7F2;
+        color:#181818;
+        font-size:12px;
+        font-weight:700;
+
+      }
+
+      .lux5-brand-cta {
+
+        background:#650F32;
+        color:#FFFFFF;
+        font-size:14px;
+        font-weight:700;
+        padding:12px 6px;
+
+      }
+
+      /* PRODUCT COLLECTION */
+
+      #contactExperience
+      #contactProductList .lux5-product {
+
+        background:#FFFFFF !important;
+        border:1px solid #D8C7AE !important;
+        border-radius:20px !important;
+        box-shadow:0 6px 20px #1818180C;
+
+      }
+
+      .lux5-product-visual {
+
+        background:radial-gradient(
+          circle at center,
+          #FFFFFF,
+          #E9DFD1
+        );
+
+      }
+
+      .lux5-product-name {
+
+        color:#181818;
+        font-family:Arial,sans-serif;
+        font-size:20px;
+        font-weight:800;
+
+      }
+
+      .lux5-product-description {
+
+        color:#51443D;
+        font-size:14px;
+        font-weight:600;
+        line-height:1.8;
+
+      }
+
+      .lux5-product-cta {
+
+        background:#650F32;
+        color:white;
+        font-size:14px;
+        font-weight:700;
+        padding:12px 6px;
+
+      }
+
+      .luxury-v5 .bf42-collection {
+
+        color:#650F32;
+        font-family:Arial,sans-serif;
+        font-size:20px;
+        font-weight:800;
+        border-color:#B89B72;
+
+      }
+
+      /* JOURNEY PROGRESS */
+
+      .luxury-v5 .bf42-progress {
+
+        margin:12px 0 18px;
+
+      }
+
+      .luxury-v5 .bf42-progress span {
+
+        font-size:12px;
+        font-weight:700;
+        color:#62554E;
+        border-color:#DED3C3;
+
+      }
+
+      .luxury-v5 .bf42-progress span.selected {
+
+        color:#650F32;
+        border-color:#650F32;
+
+      }
+
+      /* PRIVACY */
+
+      .luxury-v5 .bf42-privacy {
+
+        background:#FFFFFF;
+        border:1px solid #D8C7AE;
+        border-radius:18px;
+        padding:14px;
+
+      }
+
+      .luxury-v5 .bf42-privacy h3 {
+
+        color:#650F32;
+        font-size:18px;
+        font-weight:800;
+
+      }
+
+      .luxury-v5 .bf42-privacy p {
+
+        color:#51443D;
+        font-size:14px;
+
+      }
+
+      .luxury-v5 .bf42-shield {
+
+        color:#92754D;
+
+      }
+
+      /* FACE AND EYE PREVIEW */
+
+      .luxury-v5 .bf42-gallery {
+
+        background:#FFFFFF;
+        border:1px solid #D8C7AE;
+        border-radius:22px;
+        box-shadow:0 8px 24px #18181812;
+        padding:9px;
+
+      }
+
+      .luxury-v5 .bf42-photo h3 {
+
+        color:#181818;
+        font-size:14px;
+        font-weight:700;
+
+      }
+
+      .luxury-v5 .bf42-current {
+
+        background:#650F32;
+        color:#FFFFFF;
+        border:1px solid #B89B72;
+        font-size:16px;
+        font-weight:700;
+
+      }
+
+      /* EFFECT CONTROL */
+
+      .luxury-v5 .bf42-heading {
+
+        color:#181818;
+        font-size:16px;
+        font-weight:800;
+
+      }
+
+      .luxury-v5 .bf42-levels {
+
+        background:#EDE5D9;
+        border-radius:50px;
+        padding:5px;
+
+      }
+
+      .luxury-v5 .bf42-levels button {
+
+        color:#51443D;
+        font-size:14px;
+        font-weight:700;
+        min-height:44px;
+
+      }
+
+      .luxury-v5
+      .bf42-levels button.selected {
+
+        background:#181818;
+        color:#FFFFFF;
+
+      }
+
+      /* QUICK SELECTION */
+
+      .lux5-boutique {
+
+        background:#FFFFFF;
+        border:1px solid #D8C7AE;
+        border-radius:22px;
+        padding:14px;
+
+      }
+
+      .lux5-boutique h3 {
+
+        color:#181818;
+        font-size:18px;
+        font-weight:800;
+
+      }
+
+      .lux5-brand-tabs {
+        gap:9px;
+      }
+
+      .lux5-brand-tab {
+
+        background:#FAF7F2;
+        color:#181818;
+        border:1px solid #CDBB9F;
+        border-radius:12px;
+        font-family:Arial,sans-serif;
+        font-size:13px;
+        font-weight:800;
+        min-height:46px;
+
+      }
+
+      .lux5-brand-tab.active {
+
+        background:#650F32;
+        color:#FFFFFF;
+        border-color:#650F32;
+
+      }
+
+      .lux5-color-choice {
+
+        flex:0 0 88px;
+        background:#FFFFFF;
+        border:1px solid #D8C7AE;
+        border-radius:14px;
+
+      }
+
+      .lux5-color-choice.active {
+
+        background:#F5E8ED;
+        border:2px solid #650F32;
+
+      }
+
+      .lux5-color-choice span {
+
+        color:#181818;
+        font-family:Arial,sans-serif;
+        font-size:12px;
+        font-weight:800;
+
+      }
+
+      .lux5-scroll-note {
+
+        color:#62554E !important;
+        font-size:13px !important;
+
+      }
+
+      /* MAIN BUTTONS */
+
+      .luxury-v5 button.lux5-primary {
+
+        background:#650F32 !important;
+        color:#FFFFFF !important;
+        border:1px solid #B89B72 !important;
+        border-radius:50px !important;
+        min-height:54px;
+        font-size:16px;
+        font-weight:800;
+        box-shadow:0 8px 20px #650F3225;
+
+      }
+
+      #contactTryon .contact-actions button {
+
+        font-size:14px;
+        font-weight:700;
+
+      }
+
+      /* FINAL SCREEN */
+
+      .lux5-final {
+
+        background:#FFFFFF;
+        border:1px solid #B89B72;
+        border-radius:24px;
+        box-shadow:0 8px 24px #18181810;
+
+      }
+
+      .lux5-final-name {
+
+        color:#650F32;
+        font-family:Arial,sans-serif;
+        font-size:25px;
+        font-weight:800;
+
+      }
+
+      .lux5-final-description {
+
+        color:#51443D !important;
+        font-size:16px !important;
+        font-weight:600;
+
+      }
+
+      #contactSummary {
+
+        background:#FFFFFF;
+        color:#181818;
+        border:1px solid #D8C7AE;
+        font-size:15px;
+        line-height:1.9;
+
+      }
+
+      .lux51-privacy {
+
+        background:#F1EAE0;
+        border:1px solid #D8C7AE;
+        border-radius:18px;
+        color:#51443D;
+        font-size:14px;
+        line-height:1.9;
+        text-align:center;
+        padding:16px;
+        margin:14px 0;
+
+      }
+
+      .lux51-privacy strong {
+
+        display:block;
+        color:#650F32;
+        font-size:17px;
+        margin-bottom:8px;
+
+      }
+
+      @media(max-width:600px) {
+
+        #contactExperience.luxury-v5 {
+          padding:10px;
+        }
+
+        .lux5-brand-name {
+          font-size:17px;
+        }
+
+        .lux5-brand-slogan {
+          font-size:13px;
+        }
+
+        .lux5-product-name {
+          font-size:18px;
+        }
+
+        .lux5-brand-tab {
+          font-size:12px;
+        }
+
+      }
+
+      [hidden] {
+        display:none !important;
+      }
+
+    `;
+
+    document.head.appendChild(style);
+
+    /* BRAND PERSONALITIES */
+
+    const palettes = {
+
+      'LENS ME':[
+        '#8C6950',
+        '#E7D7C5',
+        '#35251E'
+      ],
+
+      'KOREAN STYLE':[
+        '#A94F70',
+        '#F2DCE4',
+        '#650F32'
+      ],
+
+      'X LENS':[
+        '#4F7567',
+        '#DCE7DF',
+        '#183C33'
+      ],
+
+      'DIVA':[
+        '#9C8056',
+        '#E8D9C2',
+        '#181818'
+      ]
+
+    };
+
+    function updateBrands() {
+
+      root.querySelectorAll('.lux5-brand')
+        .forEach(card => {
+
+          const name = card.querySelector(
+            '.lux5-brand-name'
+          );
+
+          if (!name) return;
+
+          const palette = palettes[
+            name.textContent.trim().toUpperCase()
+          ];
+
+          if (!palette) return;
+
+          card.style.setProperty(
+            '--brand-color',palette[0]
+          );
+
+          card.style.setProperty(
+            '--brand-light',palette[1]
+          );
+
+          card.style.setProperty(
+            '--brand-dark',palette[2]
+          );
+
+        });
+
+    }
+
+    /* REMOVE DUPLICATE CONTROLS */
+
+    function cleanTryon() {
+
+      if (!tryon || tryon.hidden) return;
+
+      const boutique = tryon.querySelector(
+        '.lux5-boutique'
+      );
+
+      const tabs = boutique?.querySelector(
+        '.lux5-brand-tabs'
+      );
+
+      const colors = boutique?.querySelector(
+        '.lux5-color-strip'
+      );
+
+      const ready = Boolean(
+        tabs?.children.length &&
+        colors?.children.length
+      );
+
+      const navigation = tryon.querySelector(
+        '.bf42-navigation'
+      );
+
+      if (navigation) {
+        navigation.hidden = ready;
+      }
+
+      tryon.querySelectorAll('button')
+        .forEach(button => {
+
+          if (boutique?.contains(button)) return;
+
+          const action =
+            button.getAttribute('onclick') || '';
+
+          const text = button.textContent.trim();
+
+          if (
+
+            action.includes('ContactAdvisor.showBrands') ||
+
+            action.includes('ContactAdvisor.showProducts') ||
+
+            /^(تغيير الماركة|تبديل الماركة|تغيير لون العدسة|تجربة لون آخر)$/.test(text)
+
+          ) {
+
+            if (ready) button.hidden = true;
+
+          }
+
+          if (
+            action.includes('ContactAdvisor.approve')
+          ) {
+
+            const title =
+              'اعتمدي إطلالتك المفضلة';
+
+            if (button.textContent !== title) {
+              button.textContent = title;
+            }
+
+            button.classList.add('lux5-primary');
+
+          }
+
+        });
+
+      const strength = $('contactStrength');
+
+      if (strength) {
+
+        strength.hidden = true;
+
+        const label = strength.closest('label');
+
+        if (label) {
+
+          if (
+            !label.querySelector('.bf42-levels')
+          ) {
+
+            label.hidden = true;
+
+          } else {
+
+            Array.from(label.childNodes)
+              .forEach(node => {
+
+                if (
+                  node.nodeType === 3 &&
+                  /درجة|تأثير/.test(node.textContent)
+                ) {
+
+                  node.textContent = '';
+
+                }
+
+              });
+
+          }
+
+        }
+
+        tryon.querySelectorAll(
+          'label[for="contactStrength"]'
+        ).forEach(label => {
+
+          if (
+            !label.querySelector('.bf42-levels')
+          ) {
+
+            label.hidden = true;
+
+          }
+
+        });
+
+      }
+
+    }
+
+    /* PRIVACY CLEANUP */
+
+    function cleanPrivacy() {
+
+      const panel = $('contactCameraPanel');
+
+      if (!panel) return;
+
+      const cards = panel.querySelectorAll(
+        '.bf42-privacy'
+      );
+
+      cards.forEach((card,index) => {
+
+        if (index > 0) card.hidden = true;
+
+      });
+
+      if (!cards.length) return;
+
+      panel.querySelectorAll('p')
+        .forEach(paragraph => {
+
+          if (
+            cards[0].contains(paragraph) ||
+            paragraph.closest('label') ||
+            paragraph.querySelector('input')
+          ) return;
+
+          const text = paragraph.textContent;
+
+          if (
+            text.includes('صورتك الشخصية') &&
+            text.includes('التجربة الافتراضية')
+          ) {
+
+            paragraph.hidden = true;
+
+          }
+
+        });
+
+    }
+
+    /* ACCURATE ORDER STATUS */
+
+    function replaceSavedText(container) {
+
+      if (!container) return;
+
+      const walker = document.createTreeWalker(
+        container,
+        NodeFilter.SHOW_TEXT
+      );
+
+      let node;
+
+      while ((node = walker.nextNode())) {
+
+        const oldText = node.nodeValue;
+
+        const newText = oldText
+
+          .replace(
+            /تم حفظ الطلب بنجاح/g,
+            'اختيارك جاهز للإرسال'
+          )
+
+          .replace(
+            /تم حفظ الطلب/g,
+            'اختيارك جاهز'
+          )
+
+          .replace(
+            /تم حفظ اختيارك/g,
+            'تم تأكيد اختيارك'
+          )
+
+          .replace(
+            /تم حفظ الاختيار/g,
+            'تم تأكيد الاختيار'
+          );
+
+        if (oldText !== newText) {
+
+          node.nodeValue = newText;
+
+        }
+
+      }
+
+    }
+
+    function updateFinish() {
+
+      if (!finish || finish.hidden) return;
+
+      replaceSavedText(finish);
+      replaceSavedText($('contactStatus'));
+
+      const card = finish.querySelector(
+        '.lux5-final'
+      );
+
+      if (card) {
+
+        const heading = card.querySelector('h2');
+
+        if (heading) {
+
+          heading.textContent =
+            'اختيار رائع يليق بجمالك!';
+
+        }
+
+        const description = card.querySelector(
+          '.lux5-final-description'
+        );
+
+        if (description) {
+
+          description.textContent =
+            'اختيارك جاهز. تفضلي بالتوجه إلى ' +
+            'مستشار المبيعات لإتمام طلبك ' +
+            'بعد التأكد من توفر العدسة.';
+
+        }
+
+      }
+
+      if (!finish.querySelector('.lux51-privacy')) {
+
+        const privacy = document.createElement('div');
+
+        privacy.className = 'lux51-privacy';
+
+        privacy.innerHTML = `
+
+          <strong>خصوصيتك تهمنا</strong>
+
+          تفاصيل اختيارك المخصصة للبائع
+          لا تتضمن صورتك الشخصية
+          أو بيانات ملامح وجهك.
+
+          <br><br>
+
+          شكراً لاختيارك الإطار الأزرق.
+
+        `;
+
+        const summary = $('contactSummary');
+
+        if (summary) {
+
+          summary.after(privacy);
+
+        } else {
+
+          finish.append(privacy);
+
+        }
+
+      }
+
+      finish.querySelectorAll('button')
+        .forEach(button => {
+
+          const action =
+            button.getAttribute('onclick') || '';
+
+          if (
+            action.includes('ContactAdvisor.home')
+          ) {
+
+            button.textContent = 'إنهاء التجربة';
+
+            button.classList.add('lux5-primary');
+
+          }
+
+        });
+
+    }
+
+    /* SCREEN SYNCHRONIZATION */
+
+    let pending = false;
+
+    function update() {
+
+      if (pending) return;
+
+      pending = true;
+
+      requestAnimationFrame(() => {
+
+        pending = false;
+
+        updateBrands();
+        cleanTryon();
+        cleanPrivacy();
+        updateFinish();
+
+      });
+
+    }
+
+    [
+
+      'contactBrands',
+      'contactProducts',
+      'contactCameraPanel',
+      'contactTryon',
+      'contactFinish'
+
+    ].forEach(id => {
+
+      const panel = $(id);
+
+      if (!panel) return;
+
+      new MutationObserver(update).observe(
+
+        panel,
+
+        {
+          attributes:true,
+          attributeFilter:['hidden']
+        }
+
+      );
+
+    });
+
+    const brandList = $('contactBrandList');
+
+    if (brandList) {
+
+      new MutationObserver(update).observe(
+
+        brandList,
+
+        {
+          childList:true,
+          subtree:true
+        }
+
+      );
+
+    }
+
+    const strip = root.querySelector(
+      '.lux5-color-strip'
+    );
+
+    if (strip) {
+
+      new MutationObserver(update).observe(
+
+        strip,
+
+        {
+          childList:true
+        }
+
+      );
+
+    }
+
+    const status = $('contactStatus');
+
+    if (status) {
+
+      new MutationObserver(() => {
+
+        if (finish && !finish.hidden) {
+
+          replaceSavedText(status);
+
+        }
+
+      }).observe(status,{
+
+        childList:true,
+        characterData:true,
+        subtree:true
+
+      });
+
+    }
+
+    update();
+
+    console.info(
+      'THE BLUE FRAME - LUXURY V5.1 READY'
+    );
+
+  }
+
+  if (document.readyState === 'loading') {
+
+    document.addEventListener(
+      'DOMContentLoaded',
+      init
+    );
+
+  } else {
+
+    init();
+
+  }
+
+})();
