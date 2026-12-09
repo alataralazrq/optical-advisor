@@ -2348,3 +2348,236 @@ document.addEventListener(
   Advisor.init
 
 );
+/* BLUE FRAME V3.3 - SMART FIT */
+
+(() => {
+  'use strict';
+
+  const advisor = window.Advisor;
+  const library = window.FrameLibrary;
+
+  if (!advisor || !library) return;
+  if (window.blueFrameSmartFit) return;
+
+  window.blueFrameSmartFit = true;
+
+  const state = advisor.state;
+  const originalDraw = library.draw;
+  const originalSend = window.FaceMesh?.prototype?.send;
+  const originalResults =
+    window.FaceMesh?.prototype?.onResults;
+
+  let measurements = null;
+  let adjustment = 1;
+
+  if (originalSend && originalResults) {
+
+    window.FaceMesh.prototype.send = function(data) {
+      this.blueFrameImage = data.image;
+      return originalSend.call(this, data);
+    };
+
+    window.FaceMesh.prototype.onResults = function(callback) {
+
+      return originalResults.call(this, result => {
+
+        const p = result.multiFaceLandmarks?.[0];
+        const image = this.blueFrameImage;
+
+        measurements = null;
+        adjustment = 1;
+
+        if (p && image && p[454]) {
+
+          const w = image.width;
+          const h = image.height;
+
+          const distance = (a, b) =>
+            Math.hypot(
+              (a.x - b.x) * w,
+              (a.y - b.y) * h
+            );
+
+          const eyes = distance(
+            p[468] || p[33],
+            p[473] || p[263]
+          );
+
+          const face = distance(p[234], p[454]);
+
+          if (eyes > 0 && face > 0) {
+
+            measurements = {
+              eyes,
+              face,
+              width: Math.max(
+                eyes / 0.58,
+                Math.min(
+                  face * 1.08,
+                  face * 0.637 +
+                  eyes / 0.49 * 0.35
+                )
+              )
+            };
+          }
+        }
+
+        callback(result);
+
+      });
+    };
+  }
+
+  library.draw = function(ctx, options = {}) {
+
+    const canvas = document.getElementById('photo');
+
+    if (
+      canvas &&
+      ctx.canvas === canvas &&
+      state.ready &&
+      state.design
+    ) {
+
+      const width =
+        measurements?.width ||
+        state.baseWidth ||
+        options.width;
+
+      return originalDraw.call(this, ctx, {
+        ...options,
+        width: width * adjustment
+      });
+    }
+
+    return originalDraw.call(this, ctx, options);
+  };
+
+  function redraw() {
+
+    if (!state.ready || !state.design) return;
+
+    advisor.moveFrame(0, 0);
+
+    const label =
+      document.getElementById('smartFitValue');
+
+    if (label) {
+      label.textContent =
+        Math.round(adjustment * 100) + '%';
+    }
+  }
+
+  function resetFit() {
+    measurements = null;
+    adjustment = 1;
+  }
+
+  function install() {
+
+    const panel =
+      document.getElementById('positionPanel');
+
+    if (!panel) return;
+    if (document.getElementById('smartFitPanel')) return;
+
+    const box = document.createElement('div');
+
+    box.id = 'smartFitPanel';
+
+    box.style.cssText =
+      'width:100%;margin:12px 0;' +
+      'padding:10px;box-sizing:border-box;' +
+      'background:#F5F8FC;border-radius:12px;';
+
+    const title = document.createElement('strong');
+
+    title.textContent = 'ضبط مقاس النظارة';
+
+    title.style.cssText =
+      'display:block;text-align:center;' +
+      'color:#17365D;margin-bottom:10px;';
+
+    const row = document.createElement('div');
+
+    row.style.cssText =
+      'display:grid;' +
+      'grid-template-columns:repeat(3,minmax(0,1fr));' +
+      'gap:6px;';
+
+    const controls = [
+
+      ['تصغير −', () => {
+        adjustment = Math.max(
+          0.75, adjustment - 0.05
+        );
+      }],
+
+      ['تلقائي', () => {
+        adjustment = 1;
+      }],
+
+      ['تكبير +', () => {
+        adjustment = Math.min(
+          1.30, adjustment + 0.05
+        );
+      }]
+
+    ];
+
+    controls.forEach(([name, action]) => {
+
+      const button = document.createElement('button');
+
+      button.type = 'button';
+      button.textContent = name;
+
+      button.style.cssText =
+        'padding:12px 4px;min-width:0;' +
+        'border:1px solid #164BC5;' +
+        'border-radius:10px;background:#fff;' +
+        'color:#164BC5;font-weight:bold;';
+
+      button.onclick = () => {
+        action();
+        redraw();
+      };
+
+      row.append(button);
+
+    });
+
+    const value = document.createElement('div');
+
+    value.id = 'smartFitValue';
+    value.textContent = '100%';
+
+    value.style.cssText =
+      'text-align:center;margin-top:8px;' +
+      'font-size:13px;color:#52677F;';
+
+    box.append(title, row, value);
+    panel.append(box);
+
+    document.addEventListener('click', () => {
+      if (!state.ready) resetFit();
+    });
+
+    window.addEventListener('pagehide', resetFit);
+
+    document.addEventListener(
+      'visibilitychange', () => {
+        if (document.hidden) resetFit();
+      }
+    );
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener(
+      'DOMContentLoaded', install
+    );
+  } else {
+    install();
+  }
+
+})();
