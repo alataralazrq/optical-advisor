@@ -1424,3 +1424,132 @@ const FrameLibrary = (() => {
 })();
 
 window.FrameLibrary=FrameLibrary;
+
+/* BLUE FRAME - V3.2 PHOTO ENGINE */
+
+(() => {
+  'use strict';
+
+  const library = window.FrameLibrary;
+
+  if (!library) return;
+
+  const originalDraw = library.draw;
+  const originalPreview = library.createPreview;
+
+  const photo = new Image();
+
+  photo.src =
+    './assets/frames/Glossy%20Black%20Wayfarer%20Glasses%20Cutout.png';
+
+  function useRealPhoto(options = {}) {
+
+    const color = String(
+      options.color || '#151515'
+    ).toLowerCase();
+
+    return (
+      options.frameType === 'plastic' &&
+      ['square', 'rectangle'].includes(options.shape) &&
+      ['#151515', '#000000', '#111111', '#171717'].includes(color) &&
+      (!options.lens || options.lens === 'clear')
+    );
+
+  }
+
+  function photoReady() {
+
+    return photo.complete &&
+      photo.naturalWidth > 0 &&
+      photo.naturalHeight > 0;
+
+  }
+
+  library.draw = function(ctx, options = {}) {
+
+    if (!useRealPhoto(options) || !photoReady()) {
+
+      return originalDraw(ctx, options);
+
+    }
+
+    const width = Math.max(
+      20, Number(options.width) || 200
+    );
+
+    const height =
+      width *
+      photo.naturalHeight /
+      photo.naturalWidth *
+      (Number(options.heightScale) || 1);
+
+    ctx.save();
+
+    ctx.translate(
+      Number(options.x) || 0,
+      Number(options.y) || 0
+    );
+
+    ctx.rotate(
+      Number(options.angle) || 0
+    );
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    ctx.drawImage(
+      photo,
+      -width / 2,
+      -height / 2,
+      width,
+      height
+    );
+
+    ctx.restore();
+
+  };
+
+  library.createPreview = function(options = {}) {
+
+    if (!useRealPhoto(options) || !photoReady()) {
+
+      return originalPreview(options);
+
+    }
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = 720;
+    canvas.height = 420;
+
+    const ctx = canvas.getContext('2d');
+
+    library.draw(ctx, {
+      ...options,
+      x: 360,
+      y: 210,
+      width: 565,
+      angle: 0
+    });
+
+    return canvas.toDataURL('image/png');
+
+  };
+
+  photo.addEventListener('load', () => {
+
+    console.info(
+      'V3.2: Real frame image loaded'
+    );
+
+  });
+
+  photo.addEventListener('error', () => {
+
+    console.warn(
+      'V3.2: Using original frame drawings'
+    );
+
+  });
+
+})();
