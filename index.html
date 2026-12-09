@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#164BC5">
-
 <title>مستشار الإطار الأزرق الذكي</title>
 
 <link rel="stylesheet" href="style.css">
@@ -13,6 +12,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js"></script>
 <script defer src="frames.js"></script>
 <script defer src="inventory.js"></script>
+<script defer src="lenses.js"></script>
 <script defer src="app.js"></script>
 
 <style>
@@ -50,6 +50,7 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   justify-content:center;
   width:100%;
   max-width:none;
+  height:100vh;
   height:100dvh;
   min-height:0 !important;
   margin:0 !important;
@@ -69,6 +70,7 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 #screen-welcome .welcome-content {
   position:relative !important;
   display:block !important;
+  width:min(100vw,75vh) !important;
   width:min(100vw,75dvh) !important;
   max-width:none !important;
   aspect-ratio:3 / 4;
@@ -91,12 +93,13 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   cursor:pointer;
 }
 
-.privacy-panel {
+.privacy-panel,
+.analysis-panel {
   background:#F3F6FA;
   border:1px solid #DCE5F0;
-  border-radius:18px;
-  padding:18px;
-  margin:18px 0;
+  border-radius:16px;
+  padding:14px;
+  margin:12px 0;
   text-align:right;
 }
 
@@ -127,14 +130,6 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   accent-color:#164BC5;
 }
 
-.analysis-panel {
-  background:#F3F6FA;
-  border:1px solid #DCE5F0;
-  border-radius:14px;
-  padding:12px;
-  margin-bottom:12px;
-}
-
 .analysis-panel p {
   margin:5px 0;
 }
@@ -145,13 +140,10 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   margin:8px 0;
 }
 
-#analysisStatus {
-  font-size:14px;
-}
-
+#analysisStatus,
 #recommendation {
-  line-height:1.7;
   font-size:14px;
+  line-height:1.7;
 }
 
 #screen-tryon .stage {
@@ -186,7 +178,7 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 }
 
 .frame-type-button {
-  background:#FFFFFF;
+  background:#fff;
   border:1px solid #DCE5F0;
   border-radius:12px;
   padding:8px 4px;
@@ -222,7 +214,7 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   min-width:0;
   padding:8px;
   border-radius:12px;
-  background:#FFFFFF;
+  background:#fff;
   border:1px solid #DCE5F0;
   cursor:pointer;
 }
@@ -259,7 +251,7 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 }
 
 .simple-customization {
-  background:#FFFFFF;
+  background:#fff;
   border:1px solid #DCE5F0;
   border-radius:16px;
   padding:14px;
@@ -458,6 +450,166 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   border-bottom:0;
 }
 
+/* V4 CONTACT LENSES */
+
+#contactExperience {
+  box-sizing:border-box;
+  width:100%;
+  max-width:760px;
+  margin:15px auto;
+  padding:16px;
+  background:#fff;
+  border:1px solid #DCE5F0;
+  border-radius:20px;
+  color:#17365D;
+}
+
+#contactExperience * {
+  box-sizing:border-box;
+}
+
+#contactExperience h1,
+#contactExperience h2 {
+  text-align:center;
+  color:#17365D;
+}
+
+#contactExperience p {
+  line-height:1.8;
+}
+
+.contact-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin:16px 0;
+}
+
+.contact-card {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  width:100%;
+  min-width:0;
+  min-height:100px;
+  padding:12px 6px;
+  border:1px solid #DCE5F0;
+  border-radius:16px;
+  background:#fff;
+  color:#17365D;
+  font:inherit;
+  cursor:pointer;
+}
+
+.contact-card strong {
+  font-size:15px;
+  overflow-wrap:anywhere;
+}
+
+.contact-card small {
+  font-size:12px;
+  color:#64748B;
+}
+
+.contact-card.selected {
+  border:2px solid #164BC5;
+  background:#EDF4FF;
+}
+
+.contact-card:disabled {
+  opacity:.48;
+  cursor:not-allowed;
+}
+
+.contact-card img {
+  width:100%;
+  aspect-ratio:4 / 3;
+  object-fit:contain;
+  border-radius:10px;
+}
+
+.contact-swatch {
+  width:68px;
+  height:68px;
+  border-radius:50%;
+  border:1px solid #CBD5E1;
+  box-shadow:inset 0 0 8px #0003;
+}
+
+.contact-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  margin:14px 0;
+}
+
+.contact-actions button {
+  flex:1 1 125px;
+  min-width:0;
+  padding:12px 8px;
+  font-size:14px;
+  border-radius:12px;
+}
+
+#contactVideo,
+#contactCanvas {
+  display:block;
+  width:100%;
+  max-width:600px;
+  height:auto;
+  margin:12px auto;
+  border-radius:16px;
+  background:#F3F6FA;
+}
+
+#contactVideo {
+  transform:scaleX(-1);
+}
+
+#contactStatus {
+  text-align:center;
+  font-size:14px;
+  color:#164BC5;
+  min-height:24px;
+}
+
+#contactCount {
+  text-align:center;
+  font-size:32px;
+  font-weight:bold;
+  color:#164BC5;
+}
+
+#contactSelected {
+  text-align:center;
+  font-weight:bold;
+  margin:10px 0;
+}
+
+#contactStrength {
+  width:100%;
+  accent-color:#164BC5;
+}
+
+#contactZoom {
+  width:100%;
+  max-width:600px;
+  height:auto;
+  display:block;
+  margin:10px auto;
+  border-radius:12px;
+}
+
+#contactSummary {
+  background:#F3F6FA;
+  border-radius:14px;
+  padding:16px;
+  line-height:2;
+}
+
 @media (max-width:700px) {
 
   .frame-type-grid {
@@ -488,6 +640,10 @@ body:has(#screen-welcome.active:not([hidden])) > main {
     max-width:440px;
   }
 
+  #contactExperience {
+    padding:12px;
+  }
+
 }
 
 </style>
@@ -502,8 +658,7 @@ body:has(#screen-welcome.active:not([hidden])) > main {
       <p>THE BLUE FRAME</p>
     </div>
   </div>
-
-  <p>مستشارك الذكي لاختيار النظارات</p>
+  <p>مستشارك الذكي للنظارات والعدسات اللاصقة</p>
 </header>
 
 <main>
@@ -517,37 +672,22 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   <span class="progress-step">الاختيار</span>
 </div>
 
-<!-- WELCOME -->
-
 <section id="screen-welcome" class="screen active">
-
   <div class="welcome-content">
-
-    <div class="welcome-brand">
-      THE BLUE FRAME
-    </div>
-
+    <div class="welcome-brand">THE BLUE FRAME</div>
     <h1>أناقتك تبدأ هنا</h1>
-
     <p>مستشار الإطار الأزرق الذكي</p>
-
-    <button
-      type="button"
+    <button type="button"
       class="primary-button welcome-start"
       onclick="Advisor.begin()">
       ابدأ التجربة
     </button>
-
   </div>
-
 </section>
-
-<!-- GROUP -->
 
 <section id="screen-group" class="screen" hidden>
 
   <h1>اختر فئتك</h1>
-
   <p>إطلالة تناسب شخصيتك</p>
 
   <div class="category-grid">
@@ -583,63 +723,58 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   </div>
 
   <div class="navigation">
-
     <button class="outline-button"
-      onclick="Advisor.back()">
-      رجوع
-    </button>
-
+      onclick="Advisor.back()">رجوع</button>
   </div>
 
 </section>
 
-<!-- CATEGORY -->
-
 <section id="screen-category" class="screen" hidden>
 
-  <h1>ما نوع النظارة التي تبحث عنها؟</h1>
+  <h1>ماذا ترغب في تجربته؟</h1>
 
   <p id="catalogStatus" role="status">
-    اختر نوع النظارة
+    اختر نوع المنتج
   </p>
 
   <div id="categoryList" class="category-grid"></div>
 
-  <div class="navigation">
+  <div class="category-grid" id="contactCategory">
 
-    <button class="outline-button"
-      onclick="Advisor.back()">
-      رجوع
+    <button type="button"
+      class="category-card"
+      onclick="ContactAdvisor.open()">
+      <span class="feature-icon">👁️</span>
+      <h2>عدسات لاصقة</h2>
+      <p>اكتشف لون عينيك الجديد</p>
     </button>
 
   </div>
 
-</section>
+  <div class="navigation">
+    <button class="outline-button"
+      onclick="Advisor.back()">رجوع</button>
+  </div>
 
-<!-- CAMERA -->
+</section>
 
 <section id="screen-camera" class="screen" hidden>
 
   <h1>لنكتشف الإطار المناسب لك</h1>
 
-  <p>
-    ضع وجهك أمام الكاميرا في إضاءة واضحة.
-  </p>
+  <p>ضع وجهك أمام الكاميرا في إضاءة واضحة.</p>
 
   <div class="privacy-panel">
 
     <h3>الموافقة على استخدام الكاميرا</h3>
 
     <label class="consent-label">
-
       <input type="checkbox" id="cameraConsent">
-
       <span>
         أوافق على استخدام الكاميرا لتحليل ملامح الوجه
         وتجربة النظارات افتراضياً، وفي حال كان المستخدم
         طفلاً، أؤكد الحصول على موافقة ولي الأمر.
       </span>
-
     </label>
 
     <hr>
@@ -648,20 +783,16 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 
     <p>
       تتم معالجة صورة الوجه داخل الجهاز فقط،
-      ولا يتم حفظها أو مشاركتها على الإطلاق،
-      وتُحذف الصورة مباشرة عند انتهاء الجلسة.
+      ولا يتم إرسالها إلى خادم المستشار،
+      وتُحذف الصورة عند انتهاء الجلسة.
     </p>
 
   </div>
 
   <div class="stage">
-
     <video id="video" autoplay muted playsinline></video>
-
     <div id="guide"></div>
-
     <div id="count" aria-live="polite"></div>
-
   </div>
 
   <p id="cameraStatus" role="status"></p>
@@ -669,48 +800,34 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   <div class="navigation">
 
     <button class="outline-button"
-      onclick="Advisor.back()">
-      رجوع
-    </button>
+      onclick="Advisor.back()">رجوع</button>
 
     <button class="secondary-button"
       id="startCameraButton"
       onclick="Advisor.startCamera()"
-      disabled>
-      تشغيل الكاميرا
-    </button>
+      disabled>تشغيل الكاميرا</button>
 
     <button class="primary-button"
       id="captureButton"
       onclick="Advisor.capture()"
-      disabled>
-      التقاط الصورة
-    </button>
+      disabled>التقاط الصورة</button>
 
   </div>
 
 </section>
-
-<!-- TRY ON -->
 
 <section id="screen-tryon" class="screen" hidden>
 
   <h1>اكتشف إطلالتك المناسبة</h1>
 
   <div class="analysis-panel">
-
     <p id="analysisStatus" role="status"></p>
-
     <h3 id="faceResult"></h3>
-
     <p id="recommendation"></p>
-
   </div>
 
   <div class="stage">
-
     <canvas id="photo"></canvas>
-
   </div>
 
   <div id="positionPanel" hidden>
@@ -737,142 +854,93 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 
   </div>
 
-  <button
-    id="tryFramesButton"
+  <button id="tryFramesButton"
     class="primary-button tryon-action"
     onclick="Advisor.showRecommendations()">
     جرّب النظارات المناسبة لك
   </button>
 
-  <!-- RECOMMENDATIONS -->
-
   <div id="recommendationsPanel" class="panel" hidden>
 
     <h2>النظارات المناسبة لك</h2>
-
-    <p>
-      اختر نوع الإطار الذي تفضله
-    </p>
+    <p>اختر نوع الإطار الذي تفضله</p>
 
     <div class="frame-type-grid">
 
-      <button
-        class="frame-type-button"
+      <button class="frame-type-button"
         data-type="metal"
         onclick="Advisor.chooseFrameType('metal')">
-
         <img id="typePreviewMetal" alt="إطار معدن">
-
         معدن
-
       </button>
 
-      <button
-        class="frame-type-button"
+      <button class="frame-type-button"
         data-type="plastic"
         onclick="Advisor.chooseFrameType('plastic')">
-
         <img id="typePreviewPlastic" alt="إطار بلاستيك">
-
         بلاستيك
-
       </button>
 
-      <button
-        class="frame-type-button"
+      <button class="frame-type-button"
         data-type="rimless"
         onclick="Advisor.chooseFrameType('rimless')">
-
-        <img id="typePreviewRimless" alt="ريملس">
-
+        <img id="typePreviewRimless" alt="إطار ريملس">
         ريملس
-
       </button>
 
-      <button
-        class="frame-type-button"
+      <button class="frame-type-button"
         data-type="half"
         onclick="Advisor.chooseFrameType('half')">
-
         <img id="typePreviewHalf" alt="هاف فريم">
-
         هاف فريم
-
       </button>
 
     </div>
 
     <p id="frameCount"></p>
-
     <div id="frameList" class="frame-grid"></div>
 
   </div>
-
-  <!-- CUSTOMIZATION -->
 
   <div id="customizationPanel"
     class="simple-customization" hidden>
 
     <h2>خصص نظارتك</h2>
-
     <h3 id="selectedFrame"></h3>
 
-    <label for="frameShape">
-      تصميم النظارة
-    </label>
+    <label for="frameShape">تصميم النظارة</label>
 
-    <select
-      id="frameShape"
+    <select id="frameShape"
       onchange="Advisor.customize('shape',this.value)">
     </select>
 
-    <label for="frameColor">
-      لون الإطار
-    </label>
+    <label for="frameColor">لون الإطار</label>
 
     <div id="colorOptions" class="color-options"></div>
 
-    <select
-      id="frameColor"
+    <select id="frameColor"
       onchange="Advisor.customize('color',this.value)">
     </select>
 
   </div>
 
-  <!-- INTERNAL COMPATIBILITY CONTROLS -->
-
   <div hidden>
 
     <select id="frameMaterial"></select>
-
     <select id="frameFinish"></select>
-
     <select id="frameLens"></select>
 
-    <input type="range"
-      id="frameThickness"
-      min="0.005"
-      max="0.06"
-      step="0.001"
-      value="0.025">
+    <input type="range" id="frameThickness"
+      min="0.005" max="0.06" step="0.001" value="0.025">
 
-    <input type="range"
-      id="frameSize"
-      min="70"
-      max="135"
-      value="100">
+    <input type="range" id="frameSize"
+      min="70" max="135" value="100">
 
-    <input type="range"
-      id="frameHeight"
-      min="0.7"
-      max="1.3"
-      step="0.01"
-      value="1">
+    <input type="range" id="frameHeight"
+      min="0.7" max="1.3" step="0.01" value="1">
 
     <select id="materialFilter"></select>
-
     <select id="shapeFilter"></select>
-
     <input type="checkbox" id="includeUnisex">
 
   </div>
@@ -882,66 +950,44 @@ body:has(#screen-welcome.active:not([hidden])) > main {
     يؤكد البائع توفر التصميم والمقاس الفعلي.
   </p>
 
-  <button
-    id="approveSelectionButton"
+  <button id="approveSelectionButton"
     class="primary-button tryon-action"
-    onclick="Advisor.openSummary()"
-    hidden>
+    onclick="Advisor.openSummary()" hidden>
     اعتماد اختياري
   </button>
 
   <div class="navigation">
 
     <button class="outline-button"
-      onclick="Advisor.back()">
-      رجوع
-    </button>
+      onclick="Advisor.back()">رجوع</button>
 
     <button class="secondary-button"
-      onclick="Advisor.retake()">
-      إعادة التصوير
-    </button>
+      onclick="Advisor.retake()">إعادة التصوير</button>
 
   </div>
 
 </section>
 
-<!-- LEGACY SCREEN -->
-
 <section id="screen-budget" class="screen" hidden>
-
   <p id="budgetStatus"></p>
-
   <div id="budgetList"></div>
-
 </section>
-
-<!-- SUMMARY -->
 
 <section id="screen-summary" class="screen" hidden>
 
   <h1>اختيار رائع!</h1>
-
-  <p>
-    أصبحت تفضيلات نظارتك جاهزة.
-  </p>
+  <p>أصبحت تفضيلات نظارتك جاهزة.</p>
 
   <div class="summary-card" id="selection"></div>
 
   <div class="panel">
-
     <h2>الخطوة التالية</h2>
-
     <p id="summaryStatus" role="status"></p>
-
     <p>
       توجه إلى البائع لمساعدتك في اختيار
       النظارة الفعلية الأقرب لتفضيلاتك.
     </p>
-
   </div>
-
-  <!-- CUSTOMER DELIVERY -->
 
   <div id="deliveryPanel">
 
@@ -952,43 +998,28 @@ body:has(#screen-welcome.active:not([hidden])) > main {
       يتطلب الإرسال تأكيداً من حساب واتساب المتصل بالجهاز.
     </p>
 
-    <label for="customerPhone">
-      رقم الجوال السعودي
-    </label>
+    <label for="customerPhone">رقم الجوال السعودي</label>
 
-    <input
-      id="customerPhone"
-      type="tel"
-      inputmode="tel"
-      autocomplete="off"
-      dir="ltr"
-      placeholder="05XXXXXXXX"
-      maxlength="18">
+    <input id="customerPhone"
+      type="tel" inputmode="tel"
+      autocomplete="off" dir="ltr"
+      placeholder="05XXXXXXXX" maxlength="18">
 
     <label class="consent-label">
-
-      <input
-        id="deliveryConsent"
-        type="checkbox">
-
+      <input id="deliveryConsent" type="checkbox">
       <span>
         أوافق على استخدام رقم الجوال لمشاركة تفاصيل
         اختياري عبر واتساب فقط، دون صورة الوجه.
       </span>
-
     </label>
 
-    <button
-      type="button"
-      class="primary-button"
-      id="shareChoice">
+    <button type="button"
+      class="primary-button" id="shareChoice">
       فتح رسالة واتساب
     </button>
 
-    <button
-      type="button"
-      class="outline-button"
-      id="copyChoice">
+    <button type="button"
+      class="outline-button" id="copyChoice">
       نسخ الاختيار للبائع
     </button>
 
@@ -1004,13 +1035,192 @@ body:has(#screen-welcome.active:not([hidden])) > main {
   <div class="navigation">
 
     <button class="outline-button"
-      onclick="Advisor.back()">
-      إعادة التجربة
-    </button>
+      onclick="Advisor.back()">إعادة التجربة</button>
 
     <button class="primary-button"
-      onclick="Advisor.resetSession()">
+      onclick="Advisor.resetSession()">إنهاء التجربة</button>
+
+  </div>
+
+</section>
+
+<!-- V4 CONTACT LENSES EXPERIENCE -->
+
+<section id="contactExperience" hidden>
+
+  <h1>عيناك بإطلالة جديدة</h1>
+
+  <p class="virtual-note">
+    مستشار العدسات اللاصقة - الإطار الأزرق
+  </p>
+
+  <div id="contactBrands">
+
+    <h2>اختر الماركة المفضلة</h2>
+
+    <div id="contactBrandList" class="contact-grid"></div>
+
+  </div>
+
+  <div id="contactProducts" hidden>
+
+    <h2 id="contactBrandTitle"></h2>
+
+    <p>اختر اللون الذي ترغب في تجربته.</p>
+
+    <div id="contactProductList" class="contact-grid"></div>
+
+    <p class="virtual-note">
+      عينات الألوان المعروضة تقريبية.
+      صور الكتالوج الأصلية تضاف لاحقاً.
+    </p>
+
+    <div class="contact-actions">
+      <button class="outline-button"
+        onclick="ContactAdvisor.showBrands()">
+        تغيير الماركة
+      </button>
+    </div>
+
+  </div>
+
+  <div id="contactCameraPanel" hidden>
+
+    <h2>جرّب اللون على عينيك</h2>
+
+    <div class="privacy-panel">
+
+      <label class="consent-label">
+        <input type="checkbox" id="contactConsent">
+        <span>
+          أوافق على استخدام الكاميرا لتجربة لون العدسات
+          افتراضياً. تتم معالجة الصورة داخل الجهاز فقط.
+        </span>
+      </label>
+
+      <p>
+        انزع النظارة إن وجدت، وانظر مباشرة إلى الكاميرا
+        في إضاءة جيدة مع إبقاء العينين مفتوحتين.
+      </p>
+
+    </div>
+
+    <video id="contactVideo"
+      autoplay muted playsinline hidden></video>
+
+    <div id="contactCount" aria-live="polite"></div>
+
+    <div class="contact-actions">
+
+      <button id="contactStart"
+        class="secondary-button"
+        onclick="ContactAdvisor.startCamera()" disabled>
+        تشغيل الكاميرا
+      </button>
+
+      <button id="contactCapture"
+        class="primary-button"
+        onclick="ContactAdvisor.capture()" disabled>
+        التقاط الصورة
+      </button>
+
+    </div>
+
+    <div class="contact-actions">
+      <button class="outline-button"
+        onclick="ContactAdvisor.showProducts()">
+        رجوع للألوان
+      </button>
+    </div>
+
+  </div>
+
+  <div id="contactTryon" hidden>
+
+    <canvas id="contactCanvas"></canvas>
+
+    <h3 id="contactSelected"></h3>
+
+    <canvas id="contactZoom" hidden></canvas>
+
+    <label for="contactStrength">
+      شدة اللون الافتراضي
+    </label>
+
+    <input type="range" id="contactStrength"
+      min="0.25" max="0.85" step="0.05" value="0.65">
+
+    <div class="contact-actions">
+
+      <button id="contactCompare"
+        class="outline-button"
+        onclick="ContactAdvisor.compare()">
+        عرض اللون الطبيعي
+      </button>
+
+      <button class="outline-button"
+        onclick="ContactAdvisor.retake()">
+        إعادة التصوير
+      </button>
+
+    </div>
+
+    <div class="contact-actions">
+
+      <button class="secondary-button"
+        onclick="ContactAdvisor.showProducts()">
+        تجربة لون آخر
+      </button>
+
+      <button class="secondary-button"
+        onclick="ContactAdvisor.showBrands()">
+        تغيير الماركة
+      </button>
+
+    </div>
+
+    <button class="primary-button tryon-action"
+      onclick="ContactAdvisor.approve()">
+      اعتماد اختياري
+    </button>
+
+    <p class="virtual-note">
+      هذه محاكاة تجميلية تقريبية وليست ضماناً للون
+      الحقيقي أو ملاءمة العدسة طبياً.
+    </p>
+
+  </div>
+
+  <div id="contactFinish" hidden>
+
+    <h2>اختيار رائع!</h2>
+
+    <div id="contactSummary"></div>
+
+    <p>
+      تفضل بالتوجه إلى البائع والمختص للتأكد من
+      توفر العدسة وملاءمتها ومقاسها ودرجتها الطبية.
+    </p>
+
+    <button class="primary-button tryon-action"
+      onclick="ContactAdvisor.copySelection()">
+      نسخ الاختيار للبائع
+    </button>
+
+    <button class="outline-button tryon-action"
+      onclick="ContactAdvisor.home()">
       إنهاء التجربة
+    </button>
+
+  </div>
+
+  <p id="contactStatus" role="status"></p>
+
+  <div class="contact-actions">
+
+    <button class="outline-button"
+      onclick="ContactAdvisor.home()">
+      العودة للبداية
     </button>
 
   </div>
@@ -1020,16 +1230,13 @@ body:has(#screen-welcome.active:not([hidden])) > main {
 </main>
 
 <footer>
-
   <p>الإطار الأزرق | THE BLUE FRAME</p>
-
-  <p>مستشار النظارات الذكي - فرع غرناطة</p>
+  <p>مستشارك الذكي - فرع غرناطة</p>
 
   <button class="outline-button"
-    onclick="Advisor.resetSession()">
+    onclick="ContactAdvisor.home()">
     بدء جلسة جديدة
   </button>
-
 </footer>
 
 <script>
@@ -1049,9 +1256,7 @@ document.addEventListener('DOMContentLoaded',function(){
       const option=document.createElement('option');
 
       option.value='';
-
       option.textContent=allLabel;
-
       select.appendChild(option);
 
     }
@@ -1061,39 +1266,18 @@ document.addEventListener('DOMContentLoaded',function(){
       const option=document.createElement('option');
 
       option.value=item.id ?? item.value;
-
       option.textContent=item.name;
-
       select.appendChild(option);
 
     });
 
   }
 
-  fillSelect(
-    'frameShape',
-    FrameLibrary.shapes
-  );
-
-  fillSelect(
-    'frameMaterial',
-    FrameLibrary.materials
-  );
-
-  fillSelect(
-    'frameColor',
-    FrameLibrary.colors
-  );
-
-  fillSelect(
-    'frameFinish',
-    FrameLibrary.finishes
-  );
-
-  fillSelect(
-    'frameLens',
-    FrameLibrary.lenses
-  );
+  fillSelect('frameShape',FrameLibrary.shapes);
+  fillSelect('frameMaterial',FrameLibrary.materials);
+  fillSelect('frameColor',FrameLibrary.colors);
+  fillSelect('frameFinish',FrameLibrary.finishes);
+  fillSelect('frameLens',FrameLibrary.lenses);
 
   fillSelect(
     'materialFilter',
@@ -1118,35 +1302,25 @@ document.addEventListener('DOMContentLoaded',()=>{
   const $=id=>document.getElementById(id);
 
   const phone=$('customerPhone');
-
   const consent=$('deliveryConsent');
-
   const status=$('deliveryStatus');
-
   const summary=$('screen-summary');
 
   function clearDelivery(){
 
     phone.value='';
-
     consent.checked=false;
-
     status.textContent='';
 
   }
 
   new MutationObserver(()=>{
 
-    if(summary.hidden){
-
-      clearDelivery();
-
-    }
+    if(summary.hidden) clearDelivery();
 
   }).observe(summary,{
 
     attributes:true,
-
     attributeFilter:['hidden']
 
   });
@@ -1160,29 +1334,17 @@ document.addEventListener('DOMContentLoaded',()=>{
     return [
 
       'الإطار الأزرق - فرع غرناطة',
-
       'تفضيلات النظارة الافتراضية',
-
       '',
-
       'الفئة: '+s.groupName,
-
       'نوع النظارة: '+s.categoryName,
-
       'نوع الإطار: '+s.frameTypeName,
-
       'التصميم: '+s.modelName,
-
       'لون الإطار: '+s.colorName,
-
       'لون العدسة: '+s.lensColorName,
-
       'رمز التصميم: '+s.modelId,
-
       '',
-
       'التوفر والمقاس يؤكدهما البائع.',
-
       'شكراً لاختياركم الإطار الأزرق.'
 
     ].join('\n');
@@ -1195,18 +1357,14 @@ document.addEventListener('DOMContentLoaded',()=>{
 
     if(!text){
 
-      status.textContent=
-        'اعتمد اختيار النظارة أولاً.';
-
+      status.textContent='اعتمد اختيار النظارة أولاً.';
       return;
 
     }
 
     if(!consent.checked){
 
-      status.textContent=
-        'يرجى الموافقة على مشاركة الاختيار.';
-
+      status.textContent='يرجى الموافقة على مشاركة الاختيار.';
       return;
 
     }
@@ -1224,30 +1382,21 @@ document.addEventListener('DOMContentLoaded',()=>{
       .replace(/[\s()+-]/g,'');
 
     if(/^05\d{8}$/.test(n)){
-
       n='966'+n.slice(1);
-
     }
 
     if(/^009665\d{8}$/.test(n)){
-
       n=n.slice(2);
-
     }
 
     if(!/^9665\d{8}$/.test(n)){
 
-      status.textContent=
-        'أدخل رقم جوال سعودي صحيح.';
-
+      status.textContent='أدخل رقم جوال سعودي صحيح.';
       return;
 
     }
 
-    const url=
-
-      'https://wa.me/'+n+
-
+    const url='https://wa.me/'+n+
       '?text='+encodeURIComponent(text);
 
     clearDelivery();
@@ -1255,15 +1404,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     status.textContent=
       'تفتح رسالة جاهزة؛ لم يتم تأكيد إرسالها.';
 
-    window.open(
-
-      url,
-
-      '_blank',
-
-      'noopener,noreferrer'
-
-    );
+    window.open(url,'_blank','noopener,noreferrer');
 
   });
 
@@ -1273,9 +1414,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
     if(!text){
 
-      status.textContent=
-        'اعتمد اختيار النظارة أولاً.';
-
+      status.textContent='اعتمد اختيار النظارة أولاً.';
       return;
 
     }
@@ -1297,6 +1436,960 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
 
 });
+
+</script>
+
+<script>
+
+/* BLUE FRAME V4 - CONTACT LENS CONTROLLER */
+
+window.ContactAdvisor = (()=>{
+
+  'use strict';
+
+  const $=id=>document.getElementById(id);
+
+  const original=document.createElement('canvas');
+
+  let active=false;
+  let brand=null;
+  let product=null;
+  let stream=null;
+  let mesh=null;
+  let landmarks=null;
+  let comparing=false;
+  let busy=false;
+  let generation=0;
+  let idleTimer=null;
+  let selectionText='';
+
+  const panels=[
+
+    'contactBrands',
+    'contactProducts',
+    'contactCameraPanel',
+    'contactTryon',
+    'contactFinish'
+
+  ];
+
+  function status(message){
+
+    $('contactStatus').textContent=message;
+
+  }
+
+  function showPanel(id){
+
+    panels.forEach(name=>{
+
+      $(name).hidden=name!==id;
+
+    });
+
+    window.scrollTo(0,0);
+
+    renew();
+
+  }
+
+  function renew(){
+
+    clearTimeout(idleTimer);
+
+    if(active){
+
+      idleTimer=setTimeout(home,300000);
+
+    }
+
+  }
+
+  function stopCamera(){
+
+    if(stream){
+
+      stream.getTracks().forEach(t=>t.stop());
+      stream=null;
+
+    }
+
+    const video=$('contactVideo');
+
+    video.pause();
+    video.srcObject=null;
+    video.hidden=true;
+
+    $('contactCapture').disabled=true;
+
+  }
+
+  function clearImage(){
+
+    generation++;
+
+    stopCamera();
+
+    landmarks=null;
+    comparing=false;
+    busy=false;
+
+    original.width=1;
+    original.height=1;
+
+    $('contactCanvas').width=1;
+    $('contactCanvas').height=1;
+
+    $('contactZoom').width=1;
+    $('contactZoom').height=1;
+    $('contactZoom').hidden=true;
+
+    $('contactCount').textContent='';
+
+    $('contactConsent').checked=false;
+    $('contactStart').disabled=true;
+
+    if(mesh){
+
+      const old=mesh;
+      mesh=null;
+
+      Promise.resolve()
+        .then(()=>old.close())
+        .catch(()=>{});
+
+    }
+
+  }
+
+  function clearAll(){
+
+    active=false;
+
+    clearTimeout(idleTimer);
+
+    clearImage();
+
+    brand=null;
+    product=null;
+    selectionText='';
+
+    $('contactSummary').replaceChildren();
+
+    $('contactSelected').textContent='';
+
+    $('contactExperience').hidden=true;
+
+    status('');
+
+  }
+
+  function home(){
+
+    clearAll();
+
+    window.Advisor?.resetSession();
+
+  }
+
+  function open(){
+
+    if(!window.LensLibrary){
+
+      alert('تعذر تحميل قسم العدسات. أعد فتح الصفحة.');
+      return;
+
+    }
+
+    const group=window.Advisor?.state?.group;
+
+    if(group==='boys' || group==='girls'){
+
+      alert(
+        'تجربة العدسات للأطفال تتطلب مراجعة المختص وولي الأمر.'
+      );
+
+      return;
+
+    }
+
+    clearAll();
+
+    window.Advisor.resetSession();
+
+    active=true;
+
+    document.querySelectorAll('.screen').forEach(el=>{
+
+      el.hidden=true;
+      el.classList.remove('active');
+
+    });
+
+    $('contactExperience').hidden=false;
+
+    showBrands();
+
+  }
+
+  function makeButton(title,subtitle,action){
+
+    const b=document.createElement('button');
+
+    b.type='button';
+    b.className='contact-card';
+
+    const name=document.createElement('strong');
+
+    name.textContent=title;
+
+    const desc=document.createElement('small');
+
+    desc.textContent=subtitle;
+
+    b.append(name,desc);
+
+    b.onclick=action;
+
+    return b;
+
+  }
+
+  function showBrands(){
+
+    if(!active) return;
+
+    if(busy) return;
+
+    stopCamera();
+
+    status('');
+
+    const container=$('contactBrandList');
+
+    container.replaceChildren();
+
+    LensLibrary.getBrands().forEach(item=>{
+
+      const b=makeButton(
+
+        item.name,
+
+        item.enabled
+          ? item.count+' لوناً للتجربة'
+          : 'قريباً',
+
+        ()=>{
+
+          brand=item;
+          showProducts();
+
+        }
+
+      );
+
+      b.disabled=!item.enabled;
+
+      container.append(b);
+
+    });
+
+    showPanel('contactBrands');
+
+  }
+
+  function showProducts(){
+
+    if(!active || busy) return;
+
+    if(!brand){
+
+      showBrands();
+      return;
+
+    }
+
+    stopCamera();
+
+    status('');
+
+    $('contactBrandTitle').textContent=brand.name;
+
+    const container=$('contactProductList');
+
+    container.replaceChildren();
+
+    LensLibrary.getProducts(brand.id).forEach(item=>{
+
+      const b=makeButton(
+
+        item.name,
+        item.arabicName,
+        ()=>selectProduct(item)
+
+      );
+
+      const swatch=document.createElement('span');
+
+      swatch.className='contact-swatch';
+
+      swatch.style.background=
+
+        'radial-gradient(circle,'+
+        '#151515 0%,#151515 26%,'+
+        item.color+' 35%,'+
+        item.color+' 62%,'+
+        item.edge+' 85%,'+
+        '#444 100%)';
+
+      swatch.setAttribute('aria-label','عينة لون تقريبية');
+
+      b.prepend(swatch);
+
+      if(product?.id===item.id){
+
+        b.classList.add('selected');
+
+      }
+
+      container.append(b);
+
+    });
+
+    showPanel('contactProducts');
+
+  }
+
+  function selectProduct(item){
+
+    if(!active || busy) return;
+
+    product=item;
+
+    comparing=false;
+
+    $('contactSelected').textContent=
+
+      brand.name+' - '+product.name+
+      ' | '+product.arabicName;
+
+    if(landmarks && original.width>1){
+
+      showPanel('contactTryon');
+
+      render();
+
+    }else{
+
+      $('contactConsent').checked=false;
+
+      $('contactStart').disabled=true;
+
+      showPanel('contactCameraPanel');
+
+      status('وافق على استخدام الكاميرا لبدء التجربة.');
+
+    }
+
+  }
+
+  async function startCamera(){
+
+    if(!active || busy) return;
+
+    if(!$('contactConsent').checked) return;
+
+    if(!navigator.mediaDevices?.getUserMedia){
+
+      status('الكاميرا غير متاحة في هذا المتصفح.');
+      return;
+
+    }
+
+    stopCamera();
+
+    const token=++generation;
+
+    busy=true;
+
+    $('contactStart').disabled=true;
+
+    status('جاري تشغيل الكاميرا...');
+
+    try{
+
+      const nextStream=
+
+        await navigator.mediaDevices.getUserMedia({
+
+          video:{
+
+            facingMode:'user',
+
+            width:{ideal:1280},
+
+            height:{ideal:960}
+
+          },
+
+          audio:false
+
+        });
+
+      if(!active || token!==generation){
+
+        nextStream.getTracks().forEach(t=>t.stop());
+
+        return;
+
+      }
+
+      stream=nextStream;
+
+      const video=$('contactVideo');
+
+      video.srcObject=stream;
+      video.muted=true;
+      video.playsInline=true;
+      video.hidden=false;
+
+      await video.play();
+
+      if(!active || token!==generation) return;
+
+      $('contactCapture').disabled=false;
+
+      status('انظر مباشرة للكاميرا ثم التقط الصورة.');
+
+    }catch(error){
+
+      if(token===generation){
+
+        stopCamera();
+
+        status(
+          'تعذر تشغيل الكاميرا. تحقق من السماح باستخدامها.'
+        );
+
+      }
+
+    }finally{
+
+      if(token===generation){
+
+        busy=false;
+
+        $('contactStart').disabled=
+          !$('contactConsent').checked;
+
+      }
+
+    }
+
+  }
+
+  const wait=ms=>new Promise(resolve=>
+    setTimeout(resolve,ms)
+  );
+
+  async function capture(){
+
+    if(!active || busy || !stream) return;
+
+    if(!$('contactConsent').checked) return;
+
+    const video=$('contactVideo');
+
+    if(!video.videoWidth) return;
+
+    const token=++generation;
+
+    busy=true;
+
+    $('contactCapture').disabled=true;
+    $('contactStart').disabled=true;
+
+    let timeout;
+
+    try{
+
+      for(let i=3;i>0;i--){
+
+        if(token!==generation || !active) return;
+
+        $('contactCount').textContent=String(i);
+
+        await wait(1000);
+
+      }
+
+      if(token!==generation || !active) return;
+
+      original.width=video.videoWidth;
+      original.height=video.videoHeight;
+
+      const ctx=original.getContext('2d');
+
+      ctx.save();
+
+      ctx.translate(original.width,0);
+      ctx.scale(-1,1);
+
+      ctx.drawImage(
+        video,0,0,
+        original.width,original.height
+      );
+
+      ctx.restore();
+
+      $('contactCount').textContent='';
+
+      stopCamera();
+
+      status('جاري تحديد قزحية العينين...');
+
+      if(typeof FaceMesh==='undefined'){
+
+        throw new Error('FaceMesh unavailable');
+
+      }
+
+      const instance=new FaceMesh({
+
+        locateFile:file=>
+
+          'https://cdn.jsdelivr.net/npm/'+
+          '@mediapipe/face_mesh@0.4.1633559619/'+file
+
+      });
+
+      mesh=instance;
+
+      instance.setOptions({
+
+        maxNumFaces:1,
+        refineLandmarks:true,
+        minDetectionConfidence:0.65,
+        minTrackingConfidence:0.65
+
+      });
+
+      let points=null;
+
+      instance.onResults(result=>{
+
+        if(token===generation && active){
+
+          points=result.multiFaceLandmarks?.[0] || null;
+
+        }
+
+      });
+
+      await Promise.race([
+
+        instance.send({image:original}),
+
+        new Promise((resolve,reject)=>{
+
+          timeout=setTimeout(
+            ()=>reject(new Error('Timeout')),
+            20000
+          );
+
+        })
+
+      ]);
+
+      if(token!==generation || !active) return;
+
+      if(!points || points.length<478){
+
+        throw new Error('Iris not detected');
+
+      }
+
+      const eyes=LensLibrary.getEyes(
+
+        points,
+        original.width,
+        original.height
+
+      );
+
+      if(eyes.length!==2){
+
+        throw new Error('Eyes not detected');
+
+      }
+
+      const valid=eyes.every(eye=>{
+
+        const ys=eye.lid.map(p=>p.y);
+
+        const opening=Math.max(...ys)-Math.min(...ys);
+
+        return opening>eye.radius*0.65;
+
+      });
+
+      if(!valid){
+
+        throw new Error('Eyes closed');
+
+      }
+
+      landmarks=points;
+
+      comparing=false;
+
+      $('contactStrength').value='0.65';
+
+      showPanel('contactTryon');
+
+      render();
+
+    }catch(error){
+
+      if(token!==generation || !active) return;
+
+      clearImage();
+
+      showPanel('contactCameraPanel');
+
+      status(
+        'لم نتمكن من تحديد العينين بدقة. أعد التصوير في إضاءة جيدة.'
+      );
+
+    }finally{
+
+      clearTimeout(timeout);
+
+      if(token===generation){
+
+        busy=false;
+
+        if(mesh){
+
+          const old=mesh;
+
+          mesh=null;
+
+          Promise.resolve()
+            .then(()=>old.close())
+            .catch(()=>{});
+
+        }
+
+        $('contactStart').disabled=
+          !$('contactConsent').checked;
+
+      }
+
+    }
+
+  }
+
+  function render(){
+
+    if(!active || !product || !landmarks) return;
+
+    const canvas=$('contactCanvas');
+
+    canvas.width=original.width;
+    canvas.height=original.height;
+
+    const ctx=canvas.getContext('2d');
+
+    if(comparing){
+
+      ctx.drawImage(original,0,0);
+
+      $('contactCompare').textContent=
+        'عرض العدسة المختارة';
+
+    }else{
+
+      const success=LensLibrary.apply(
+
+        canvas,
+        original,
+        landmarks,
+        product,
+        Number($('contactStrength').value)
+
+      );
+
+      if(!success){
+
+        status('تعذر تطبيق اللون. أعد التصوير.');
+        return;
+
+      }
+
+      $('contactCompare').textContent=
+        'عرض اللون الطبيعي';
+
+    }
+
+    renderZoom();
+
+    status(
+
+      comparing
+
+        ? 'لون العين الطبيعي'
+
+        : 'تجربة تقريبية: '+product.name
+
+    );
+
+  }
+
+  function renderZoom(){
+
+    const eyes=LensLibrary.getEyes(
+
+      landmarks,
+      original.width,
+      original.height
+
+    );
+
+    const zoom=$('contactZoom');
+
+    if(eyes.length!==2){
+
+      zoom.hidden=true;
+      return;
+
+    }
+
+    const left=eyes.slice().sort((a,b)=>a.x-b.x)[0];
+
+    const right=eyes.slice().sort((a,b)=>b.x-a.x)[0];
+
+    const padding=Math.max(left.radius,right.radius)*2.5;
+
+    const x=Math.max(0,left.x-padding);
+
+    const y=Math.max(0,Math.min(left.y,right.y)-padding);
+
+    const w=Math.min(
+
+      original.width-x,
+      right.x-left.x+padding*2
+
+    );
+
+    const h=Math.min(
+
+      original.height-y,
+      Math.abs(left.y-right.y)+padding*2
+
+    );
+
+    if(w<=0 || h<=0){
+
+      zoom.hidden=true;
+      return;
+
+    }
+
+    zoom.width=600;
+
+    zoom.height=Math.max(1,Math.round(600*h/w));
+
+    zoom.getContext('2d').drawImage(
+
+      $('contactCanvas'),
+      x,y,w,h,
+      0,0,zoom.width,zoom.height
+
+    );
+
+    zoom.hidden=false;
+
+  }
+
+  function compare(){
+
+    if(!landmarks) return;
+
+    comparing=!comparing;
+
+    render();
+
+  }
+
+  function retake(){
+
+    if(!active || busy) return;
+
+    clearImage();
+
+    showPanel('contactCameraPanel');
+
+    status('وافق على تشغيل الكاميرا وأعد التصوير.');
+
+  }
+
+  function approve(){
+
+    if(!active || !product || !landmarks) return;
+
+    selectionText=[
+
+      'الإطار الأزرق - فرع غرناطة',
+      'اختيار العدسات اللاصقة',
+      'الماركة: '+brand.name,
+      'اللون: '+product.name,
+      'الاسم العربي: '+product.arabicName,
+      'الرمز: '+product.id,
+      'التوفر: يحتاج تأكيد البائع',
+      'الملاءمة الطبية: تحتاج اعتماد المختص'
+
+    ].join('\n');
+
+    const summary=$('contactSummary');
+
+    summary.replaceChildren();
+
+    [
+
+      ['الفرع','غرناطة'],
+      ['الماركة',brand.name],
+      ['اللون',product.name],
+      ['الاسم',product.arabicName],
+      ['التوفر','يؤكده البائع'],
+      ['الملاءمة الطبية','يؤكدها المختص']
+
+    ].forEach(([label,value])=>{
+
+      const row=document.createElement('p');
+
+      const title=document.createElement('strong');
+
+      title.textContent=label+': ';
+
+      row.append(
+
+        title,
+        document.createTextNode(value)
+
+      );
+
+      summary.append(row);
+
+    });
+
+    clearImage();
+
+    showPanel('contactFinish');
+
+    status('تم اعتماد تفضيلك. لم يرسل طلب إلى دفترة.');
+
+  }
+
+  async function copySelection(){
+
+    if(!selectionText) return;
+
+    try{
+
+      await navigator.clipboard.writeText(selectionText);
+
+      status('تم نسخ اختيارك. اعرضه للبائع.');
+
+    }catch(error){
+
+      status('اعرض ملخص الاختيار للبائع مباشرة.');
+
+    }
+
+  }
+
+  function init(){
+
+    $('contactConsent').addEventListener('change',()=>{
+
+      if(!$('contactConsent').checked){
+
+        clearImage();
+
+        status('تم إيقاف الكاميرا.');
+
+      }
+
+      $('contactStart').disabled=
+
+        !$('contactConsent').checked || busy;
+
+    });
+
+    $('contactStrength').addEventListener('input',()=>{
+
+      comparing=false;
+
+      render();
+
+    });
+
+    ['pointerdown','keydown','input'].forEach(event=>{
+
+      document.addEventListener(event,renew);
+
+    });
+
+    window.addEventListener('pagehide',clearAll);
+
+    document.addEventListener('visibilitychange',()=>{
+
+      if(document.hidden && active){
+
+        home();
+
+      }
+
+    });
+
+    const welcome=$('screen-welcome');
+
+    new MutationObserver(()=>{
+
+      if(active && !welcome.hidden){
+
+        clearAll();
+
+      }
+
+    }).observe(welcome,{
+
+      attributes:true,
+      attributeFilter:['hidden']
+
+    });
+
+  }
+
+  document.addEventListener('DOMContentLoaded',init);
+
+  return {
+
+    open,
+    home,
+    showBrands,
+    showProducts,
+    startCamera,
+    capture,
+    compare,
+    retake,
+    approve,
+    copySelection
+
+  };
+
+})();
 
 </script>
 
