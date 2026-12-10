@@ -2834,3 +2834,634 @@
   }
 
 })();
+
+
+/* =========================================
+   THE BLUE FRAME
+   V5.4 COMPACT BEAUTY EXPERIENCE
+   ========================================= */
+
+(() => {
+
+  'use strict';
+
+  function init() {
+
+    const root = document.getElementById(
+      'contactExperience'
+    );
+
+    const tryon = document.getElementById(
+      'contactTryon'
+    );
+
+    if (!root || !tryon) return;
+
+    if (document.getElementById(
+      'beauty54-style'
+    )) return;
+
+    root.classList.add('beauty54');
+
+    const style = document.createElement('style');
+
+    style.id = 'beauty54-style';
+
+    style.textContent = `
+
+    /* COMPACT PREVIEW */
+
+    #contactExperience.beauty54
+    #contactTryon .bf42-gallery {
+
+      display:grid!important;
+
+      grid-template-columns:
+        minmax(0,1fr) minmax(0,1fr)!important;
+
+      align-items:center!important;
+
+      gap:7px!important;
+
+      padding:5px!important;
+
+      margin:0!important;
+
+      border-radius:14px!important;
+
+      scroll-margin-top:5px;
+
+    }
+
+    #contactExperience.beauty54
+    #contactTryon .bf42-photo {
+
+      min-width:0!important;
+
+      min-height:0!important;
+
+      height:auto!important;
+
+      overflow:hidden;
+
+      background:#FFFFFF!important;
+
+    }
+
+    #contactExperience.beauty54
+    #contactTryon .bf42-photo h3 {
+
+      font-size:12px!important;
+
+      padding:5px 2px!important;
+
+      margin:0!important;
+
+      line-height:1.4!important;
+
+    }
+
+    /* FACE */
+
+    #contactExperience.beauty54
+    #contactCanvas {
+
+      width:100%!important;
+
+      height:auto!important;
+
+      max-height:32vh!important;
+
+      max-height:32dvh!important;
+
+      object-fit:contain!important;
+
+      border-radius:10px!important;
+
+    }
+
+    /* EYES */
+
+    #contactExperience.beauty54
+    #contactZoom {
+
+      width:100%!important;
+
+      height:auto!important;
+
+      max-height:26vh!important;
+
+      max-height:26dvh!important;
+
+      object-fit:contain!important;
+
+      border-radius:10px!important;
+
+    }
+
+    /* SELECTED LENS */
+
+    #contactExperience.beauty54
+    #contactSelected {
+
+      padding:7px!important;
+
+      margin:5px 0!important;
+
+      font-size:13px!important;
+
+      line-height:1.5!important;
+
+      border-radius:9px!important;
+
+    }
+
+    /* COLOR COLLECTION */
+
+    #contactExperience.beauty54
+    #contactTryon .p52-section:has(.p52-strip) {
+
+      padding:7px!important;
+
+      margin:5px 0!important;
+
+      border-radius:12px!important;
+
+    }
+
+    #contactExperience.beauty54
+    #contactTryon .p52-section:has(.p52-strip) h3 {
+
+      font-size:14px!important;
+
+      margin:0 0 6px!important;
+
+    }
+
+    #contactExperience.beauty54
+    #contactTryon .p52-strip {
+
+      gap:6px!important;
+
+      padding:3px 2px 5px!important;
+
+      overflow-x:auto!important;
+
+      overflow-y:hidden!important;
+
+      flex-wrap:nowrap!important;
+
+      scroll-behavior:auto!important;
+
+      overscroll-behavior-x:contain;
+
+    }
+
+    #contactExperience.beauty54
+    #contactTryon .p52-color {
+
+      flex:0 0 85px!important;
+
+      padding:4px!important;
+
+      gap:3px!important;
+
+      border-radius:10px!important;
+
+      border-width:3px!important;
+
+      border-color:#E6D9DD!important;
+
+    }
+
+    #contactExperience.beauty54
+    #contactTryon .p52-color.active {
+
+      border-color:#A71951!important;
+
+    }
+
+    #contactExperience.beauty54
+    #contactTryon .p52-color-picture {
+
+      height:54px!important;
+
+      width:100%!important;
+
+      aspect-ratio:auto!important;
+
+    }
+
+    #contactExperience.beauty54
+    #contactTryon .p52-color span {
+
+      font-size:11px!important;
+
+      padding:2px 0!important;
+
+    }
+
+    #contactExperience.beauty54
+    #contactTryon .p52-note {
+
+      font-size:11px!important;
+
+      margin:3px 0!important;
+
+    }
+
+    /* TABLET */
+
+    @media(min-width:768px) {
+
+      #contactExperience.beauty54
+      #contactCanvas {
+
+        max-height:38vh!important;
+
+        max-height:38dvh!important;
+
+      }
+
+      #contactExperience.beauty54
+      #contactZoom {
+
+        max-height:30vh!important;
+
+        max-height:30dvh!important;
+
+      }
+
+      #contactExperience.beauty54
+      #contactTryon .p52-color {
+
+        flex-basis:105px!important;
+
+      }
+
+      #contactExperience.beauty54
+      #contactTryon .p52-color-picture {
+
+        height:68px!important;
+
+      }
+
+    }
+
+    /* COMPACT HEADER */
+
+    #contactExperience.beauty54.b54-active {
+
+      padding:8px!important;
+
+      overflow-anchor:none;
+
+    }
+
+    #contactExperience.beauty54.b54-active
+    .p52-signature {
+
+      font-size:16px!important;
+
+      padding:5px 0!important;
+
+    }
+
+    #contactExperience.beauty54.b54-active
+    .p52-signature small {
+
+      display:none!important;
+
+    }
+
+    #contactExperience.beauty54.b54-active
+    h1 {
+
+      font-size:20px!important;
+
+      margin:4px 0!important;
+
+      line-height:1.4!important;
+
+    }
+
+    #contactExperience.beauty54.b54-active
+    .bf42-progress {
+
+      margin:4px 0!important;
+
+      padding:4px!important;
+
+    }
+
+    `;
+
+    document.head.appendChild(style);
+
+    /* FIX CONSENT LANGUAGE */
+
+    function fixConsent() {
+
+      const camera = document.getElementById(
+        'contactCameraPanel'
+      );
+
+      if (!camera) return;
+
+      const walker = document.createTreeWalker(
+        camera,
+        NodeFilter.SHOW_TEXT
+      );
+
+      let node;
+
+      while ((node = walker.nextNode())) {
+
+        const old = node.nodeValue;
+
+        const next = old.replace(
+          /أوافقي(?:\s+على استخدام الكاميرا)?/g,
+          'أوافق\u200C على استخدام الكاميرا'
+        );
+
+        if (old !== next) {
+
+          node.nodeValue = next;
+
+        }
+
+      }
+
+    }
+
+    /* KEEP PREVIEW AND COLORS TOGETHER */
+
+    function focusGallery() {
+
+      if (root.hidden || tryon.hidden) return;
+
+      const gallery = tryon.querySelector(
+        '.bf42-gallery'
+      );
+
+      if (!gallery) return;
+
+      gallery.scrollIntoView({
+
+        behavior:'instant',
+
+        block:'start',
+
+        inline:'nearest'
+
+      });
+
+    }
+
+    /* PREVENT AUTOMATIC SCROLL JUMPS */
+
+    let switching = false;
+
+    let switchToken = 0;
+
+    let savedX = 0;
+
+    let savedY = 0;
+
+    let savedStrip = 0;
+
+    let savedBrand = '';
+
+    const originalScrollTo = window.scrollTo;
+
+    const originalScrollIntoView =
+      Element.prototype.scrollIntoView;
+
+    window.scrollTo = function(...args) {
+
+      if (switching && !root.hidden) return;
+
+      return originalScrollTo.apply(
+        window,args
+      );
+
+    };
+
+    Element.prototype.scrollIntoView =
+      function(...args) {
+
+        if (
+          switching &&
+          !root.hidden &&
+          root.contains(this)
+        ) return;
+
+        return originalScrollIntoView.apply(
+          this,args
+        );
+
+      };
+
+    root.addEventListener('click',event => {
+
+      const button = event.target.closest(
+        '.p52-color'
+      );
+
+      if (
+        !button ||
+        root.hidden ||
+        tryon.hidden
+      ) return;
+
+      const strip = tryon.querySelector(
+        '.p52-strip'
+      );
+
+      const token = ++switchToken;
+
+      savedX = window.scrollX;
+
+      savedY = window.scrollY;
+
+      savedStrip = strip
+        ? strip.scrollLeft
+        : 0;
+
+      savedBrand = button.dataset.brand || '';
+
+      switching = true;
+
+      requestAnimationFrame(() => {
+
+        requestAnimationFrame(() => {
+
+          if (token !== switchToken) return;
+
+          switching = false;
+
+          if (root.hidden || tryon.hidden) return;
+
+          const currentStrip = tryon.querySelector(
+            '.p52-strip'
+          );
+
+          if (currentStrip) {
+
+            const currentBrand =
+              currentStrip.querySelector(
+                '.p52-color'
+              )?.dataset.brand || '';
+
+            if (currentBrand === savedBrand) {
+
+              currentStrip.scrollLeft = savedStrip;
+
+            }
+
+          }
+
+          originalScrollTo.call(window,{
+
+            left:savedX,
+
+            top:savedY,
+
+            behavior:'instant'
+
+          });
+
+          const gallery = tryon.querySelector(
+            '.bf42-gallery'
+          );
+
+          const colors = currentStrip?.closest(
+            '.p52-section'
+          );
+
+          if (gallery && colors) {
+
+            const a =
+              gallery.getBoundingClientRect();
+
+            const b =
+              colors.getBoundingClientRect();
+
+            const height =
+              window.visualViewport?.height ||
+              window.innerHeight;
+
+            if (
+              a.top < 0 ||
+              b.bottom > height
+            ) {
+
+              focusGallery();
+
+            }
+
+          }
+
+        });
+
+      });
+
+    },true);
+
+    /* SCREEN STATE */
+
+    let wasActive = false;
+
+    function syncLayout() {
+
+      const active =
+        !root.hidden && !tryon.hidden;
+
+      root.classList.toggle(
+        'b54-active',active
+      );
+
+      fixConsent();
+
+      if (
+        active &&
+        !wasActive &&
+        !switching
+      ) {
+
+        requestAnimationFrame(() => {
+
+          requestAnimationFrame(focusGallery);
+
+        });
+
+      }
+
+      wasActive = active;
+
+    }
+
+    const observer = new MutationObserver(
+      syncLayout
+    );
+
+    observer.observe(root,{
+
+      attributes:true,
+
+      attributeFilter:['hidden']
+
+    });
+
+    observer.observe(tryon,{
+
+      attributes:true,
+
+      attributeFilter:['hidden']
+
+    });
+
+    const camera = document.getElementById(
+      'contactCameraPanel'
+    );
+
+    if (camera) {
+
+      new MutationObserver(fixConsent)
+        .observe(camera,{
+
+          childList:true,
+
+          subtree:true,
+
+          characterData:true
+
+        });
+
+    }
+
+    syncLayout();
+
+    console.info(
+
+      'THE BLUE FRAME V5.4',
+
+      'COMPACT BEAUTY EXPERIENCE READY'
+
+    );
+
+  }
+
+  if (document.readyState === 'loading') {
+
+    document.addEventListener(
+      'DOMContentLoaded',init
+    );
+
+  } else {
+
+    init();
+
+  }
+
+})();
