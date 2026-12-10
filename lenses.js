@@ -3830,3 +3830,1074 @@
   );
 
 })();
+
+
+/* =========================================
+   THE BLUE FRAME
+   REAL LENS PRO V5.6
+   ALL 80 CONTACT LENS PRODUCTS
+   ========================================= */
+
+(() => {
+
+  'use strict';
+
+  const base = window.LensLibrary;
+
+  if (!base || base.version === '5.6') return;
+
+  const SIZE = 128;
+
+  const cache = new Map();
+
+  let revision = 0;
+  let auditing = false;
+
+  const clamp = (v,a,b) =>
+    Math.max(a,Math.min(b,v));
+
+  const mix = (a,b,t) =>
+    a+(b-a)*t;
+
+  function smooth(a,b,v) {
+
+    const t=clamp((v-a)/(b-a),0,1);
+
+    return t*t*(3-2*t);
+
+  }
+
+  function light(r,g,b) {
+
+    return r*.2126+g*.7152+b*.0722;
+
+  }
+
+  function inside(x,y,points) {
+
+    let result=false;
+
+    for (
+      let i=0,j=points.length-1;
+      i<points.length;
+      j=i++
+    ) {
+
+      const a=points[i];
+      const b=points[j];
+
+      if (
+        (a.y>y)!==(b.y>y) &&
+        x<(b.x-a.x)*(y-a.y)/
+          (b.y-a.y)+a.x
+      ) {
+
+        result=!result;
+
+      }
+
+    }
+
+    return result;
+
+  }
+
+  function edgeDistance(x,y,points) {
+
+    let distance=Infinity;
+
+    for (let i=0;i<points.length;i++) {
+
+      const a=points[i];
+      const b=points[(i+1)%points.length];
+
+      const dx=b.x-a.x;
+      const dy=b.y-a.y;
+
+      const len=dx*dx+dy*dy;
+
+      const t=len
+        ? clamp(
+            ((x-a.x)*dx+(y-a.y)*dy)/len,
+            0,1
+          )
+        : 0;
+
+      distance=Math.min(
+
+        distance,
+
+        Math.hypot(
+          x-a.x-t*dx,
+          y-a.y-t*dy
+        )
+
+      );
+
+    }
+
+    return distance;
+
+  }
+
+  /* =========================================
+     HIGH QUALITY TEXTURE SAMPLING
+     ========================================= */
+
+  function sample(texture,nx,ny) {
+
+    const x=clamp(
+      (nx+1)*SIZE/2-.5,
+      0,SIZE-1
+    );
+
+    const y=clamp(
+      (ny+1)*SIZE/2-.5,
+      0,SIZE-1
+    );
+
+    const x0=Math.floor(x);
+    const y0=Math.floor(y);
+
+    const x1=Math.min(x0+1,SIZE-1);
+    const y1=Math.min(y0+1,SIZE-1);
+
+    const fx=x-x0;
+    const fy=y-y0;
+
+    const points=[
+
+      [x0,y0,(1-fx)*(1-fy)],
+      [x1,y0,fx*(1-fy)],
+      [x0,y1,(1-fx)*fy],
+      [x1,y1,fx*fy]
+
+    ];
+
+    const result=[0,0,0,0];
+
+    for (const [px,py,w] of points) {
+
+      const i=(py*SIZE+px)*4;
+
+      const alpha=texture.pixels[i+3];
+
+      const weight=w*alpha;
+
+      result[0]+=texture.pixels[i]*weight;
+      result[1]+=texture.pixels[i+1]*weight;
+      result[2]+=texture.pixels[i+2]*weight;
+      result[3]+=weight;
+
+    }
+
+    if (result[3]>.001) {
+
+      for (let c=0;c<3;c++) {
+
+        result[c]/=result[3];
+
+      }
+
+    }
+
+    return result;
+
+  }
+
+  /* =========================================
+     ADAPTIVE IRIS GEOMETRY
+     ========================================= */
+
+  function geometry(eye) {
+
+    const xs=eye.ring.map(p=>p.x);
+    const ys=eye.ring.map(p=>p.y);
+
+    return {
+
+      x:eye.x,
+      y:eye.y,
+
+      rx:clamp(
+
+        (Math.max(...xs)-Math.min(...xs))/2,
+
+        eye.radius*.72,
+        eye.radius*1.20
+
+      ),
+
+      ry:clamp(
+
+        (Math.max(...ys)-Math.min(...ys))/2,
+
+        eye.radius*.72,
+        eye.radius*1.20
+
+      )
+
+    };
+
+  }
+
+  /* =========================================
+     NATURAL LIGHT AND LENS BLENDING
+     ========================================= */
+
+  function renderEye(ctx,eye,texture,strength) {
+
+    const geo=geometry(eye);
+
+    const left=Math.max(
+
+      0,Math.floor(geo.x-geo.rx-2)
+
+    );
+
+    const top=Math.max(
+
+      0,Math.floor(geo.y-geo.ry-2)
+
+    );
+
+    const right=Math.min(
+
+      ctx.canvas.width,
+      Math.ceil(geo.x+geo.rx+2)
+
+    );
+
+    const bottom=Math.min(
+
+      ctx.canvas.height,
+      Math.ceil(geo.y+geo.ry+2)
+
+    );
+
+    const w=right-left;
+    const h=bottom-top;
+
+    if (w<2 || h<2) return;
+
+    const image=ctx.getImageData(
+
+      left,top,w,h
+
+    );
+
+    const pixels=image.data;
+
+    const original=new Uint8ClampedArray(
+
+      pixels
+
+    );
+
+    const samples=[];
+
+    for (let y=0;y<h;y++) {
+
+      for (let x=0;x<w;x++) {
+
+        const gx=left+x+.5;
+        const gy=top+y+.5;
+
+        const d=Math.hypot(
+
+          (gx-geo.x)/geo.rx,
+          (gy-geo.y)/geo.ry
+
+        );
+
+        if (d<.48 || d>.85) continue;
+
+        if (!inside(gx,gy,eye.lid)) continue;
+
+        const i=(y*w+x)*4;
+
+        const l=light(
+
+          original[i],
+          original[i+1],
+          original[i+2]
+
+        );
+
+        if (l>12 && l<175) {
+
+          samples.push(l);
+
+        }
+
+      }
+
+    }
+
+    samples.sort((a,b)=>a-b);
+
+    const reference=samples.length
+
+      ? samples[Math.floor(samples.length/2)]
+
+      : 60;
+
+    const catalogLight=
+
+      Number(texture.reference)||100;
+
+    const exposure=clamp(
+
+      .85+.15*Math.sqrt(
+
+        (reference+25)/(catalogLight+25)
+
+      ),
+
+      .78,1.12
+
+    );
+
+    for (let y=0;y<h;y++) {
+
+      for (let x=0;x<w;x++) {
+
+        const gx=left+x+.5;
+        const gy=top+y+.5;
+
+        const nx=(gx-geo.x)/geo.rx;
+        const ny=(gy-geo.y)/geo.ry;
+
+        const d=Math.hypot(nx,ny);
+
+        if (d<.35 || d>=1) continue;
+
+        if (!inside(gx,gy,eye.lid)) continue;
+
+        const i=(y*w+x)*4;
+
+        const r=original[i];
+        const g=original[i+1];
+        const b=original[i+2];
+
+        const l=light(r,g,b);
+
+        const saturation=
+
+          Math.max(r,g,b)-
+          Math.min(r,g,b);
+
+        /* Preserve natural pupil. */
+
+        if (d<.62 && l<24) continue;
+
+        /* Preserve reflections. */
+
+        if (l>180 && saturation<55) continue;
+
+        const t=sample(texture,nx,ny);
+
+        if (t[3]<.01) continue;
+
+        const inner=smooth(.35,.54,d);
+
+        const outer=
+
+          1-smooth(.86,1,d);
+
+        const lidFade=smooth(
+
+          0,
+
+          Math.max(1,eye.radius*.11),
+
+          edgeDistance(gx,gy,eye.lid)
+
+        );
+
+        const reflection=
+
+          1-smooth(125,225,l)*.98;
+
+        const pupil=
+
+          d<.64
+
+            ? smooth(12,42,l)
+
+            : 1;
+
+        /* Retain original iris detail. */
+
+        const naturalDetail=clamp(
+
+          (l-reference)*.48,
+
+          -36,36
+
+        );
+
+        const localShadow=clamp(
+
+          (l+35)/(reference+35),
+
+          .55,1.35
+
+        );
+
+        const textureLight=light(
+
+          t[0],t[1],t[2]
+
+        );
+
+        /* Preserve the catalog hue. */
+
+        const alpha=clamp(
+
+          strength*1.24*
+          inner*
+          outer*
+          lidFade*
+          reflection*
+          pupil*
+          t[3],
+
+          0,.94
+
+        );
+
+        for (let c=0;c<3;c++) {
+
+          const catalogColor=
+
+            textureLight+
+
+            (t[c]-textureLight)*.98;
+
+          const target=clamp(
+
+            catalogColor*
+            exposure*
+            (.80+localShadow*.20)+
+
+            naturalDetail,
+
+            0,255
+
+          );
+
+          pixels[i+c]=Math.round(
+
+            mix(
+
+              original[i+c],
+              target,
+              alpha
+
+            )
+
+          );
+
+        }
+
+      }
+
+    }
+
+    ctx.putImageData(image,left,top);
+
+  }
+
+  /* =========================================
+     CATALOG TEXTURE CACHE
+     ========================================= */
+
+  async function prepare(product) {
+
+    if (!product) return null;
+
+    if (cache.has(product.id)) {
+
+      return cache.get(product.id);
+
+    }
+
+    try {
+
+      const texture=
+
+        await base.prepareTexture(product);
+
+      if (
+
+        texture &&
+        texture.pixels &&
+        texture.pixels.length===SIZE*SIZE*4
+
+      ) {
+
+        cache.set(product.id,texture);
+
+        return texture;
+
+      }
+
+      cache.set(product.id,null);
+
+      return null;
+
+    } catch(error) {
+
+      console.warn(
+
+        'V5.6 texture error',
+
+        product.name,
+
+        error
+
+      );
+
+      return null;
+
+    }
+
+  }
+
+  /* =========================================
+     AUTOMATIC PREVIEW REFRESH
+     ========================================= */
+
+  function refresh(token,product) {
+
+    if (token!==revision) return;
+
+    const root=document.getElementById(
+
+      'contactExperience'
+
+    );
+
+    const panel=document.getElementById(
+
+      'contactTryon'
+
+    );
+
+    const selected=document.getElementById(
+
+      'contactSelected'
+
+    );
+
+    const strength=document.getElementById(
+
+      'contactStrength'
+
+    );
+
+    const canvas=document.getElementById(
+
+      'contactCanvas'
+
+    );
+
+    if (
+
+      !root || root.hidden ||
+      !panel || panel.hidden ||
+      !canvas || canvas.width<2 ||
+      !strength
+
+    ) return;
+
+    const text=
+
+      selected?.textContent.toUpperCase()||'';
+
+    if (!text.includes(
+
+      product.name.toUpperCase()
+
+    )) return;
+
+    const status=document.getElementById(
+
+      'contactStatus'
+
+    );
+
+    if (
+
+      status &&
+      status.textContent.includes(
+
+        'تم تجهيز معاينة الكتالوج'
+
+      )
+
+    ) {
+
+      status.textContent='';
+
+    }
+
+    strength.dispatchEvent(
+
+      new Event('input',{bubbles:true})
+
+    );
+
+  }
+
+  /* =========================================
+     MAIN V5.6 ENGINE
+     ========================================= */
+
+  function apply(
+
+    canvas,
+    originalImage,
+    landmarks,
+    product,
+    strength=.72
+
+  ) {
+
+    const token=++revision;
+
+    if (
+
+      !canvas ||
+      !originalImage ||
+      !product
+
+    ) return false;
+
+    const texture=cache.get(product.id);
+
+    if (!texture) {
+
+      const result=base.apply(
+
+        canvas,
+        originalImage,
+        landmarks,
+        product,
+        strength
+
+      );
+
+      if (!cache.has(product.id)) {
+
+        prepare(product).then(texture=>{
+
+          if (!texture) return;
+
+          requestAnimationFrame(()=>{
+
+            refresh(token,product);
+
+          });
+
+        });
+
+      }
+
+      return result;
+
+    }
+
+    try {
+
+      const ctx=canvas.getContext('2d');
+
+      if (!ctx) return false;
+
+      const eyes=base.getEyes(
+
+        landmarks,
+        canvas.width,
+        canvas.height
+
+      );
+
+      if (eyes.length!==2) {
+
+        return base.apply(
+
+          canvas,
+          originalImage,
+          landmarks,
+          product,
+          strength
+
+        );
+
+      }
+
+      ctx.clearRect(
+
+        0,0,canvas.width,canvas.height
+
+      );
+
+      ctx.drawImage(
+
+        originalImage,
+        0,0,
+        canvas.width,
+        canvas.height
+
+      );
+
+      const numeric=Number(strength);
+
+      const opacity=clamp(
+
+        Number.isFinite(numeric)
+
+          ? numeric
+
+          : .72,
+
+        0,.92
+
+      );
+
+      eyes.forEach(eye=>{
+
+        renderEye(
+
+          ctx,
+          eye,
+          texture,
+          opacity
+
+        );
+
+      });
+
+      return true;
+
+    } catch(error) {
+
+      console.warn(
+
+        'V5.6 fallback',
+
+        error
+
+      );
+
+      return base.apply(
+
+        canvas,
+        originalImage,
+        landmarks,
+        product,
+        strength
+
+      );
+
+    }
+
+  }
+
+  /* =========================================
+     AUTOMATIC AUDIT - ALL PRODUCTS
+     ========================================= */
+
+  async function auditAll() {
+
+    if (auditing) {
+
+      console.warn('Audit already running');
+
+      return null;
+
+    }
+
+    auditing=true;
+
+    const products=base.getAllProducts();
+
+    const results=[];
+
+    try {
+
+      for (let i=0;i<products.length;i++) {
+
+        const product=products[i];
+
+        const texture=await prepare(product);
+
+        let coverage=0;
+
+        if (texture) {
+
+          let valid=0;
+          let total=0;
+
+          for (let y=0;y<SIZE;y++) {
+
+            for (let x=0;x<SIZE;x++) {
+
+              const nx=
+
+                (x+.5-SIZE/2)/(SIZE/2);
+
+              const ny=
+
+                (y+.5-SIZE/2)/(SIZE/2);
+
+              const d=Math.hypot(nx,ny);
+
+              if (d<.38 || d>.97) continue;
+
+              total++;
+
+              const k=(y*SIZE+x)*4;
+
+              if (texture.pixels[k+3]>.5) {
+
+                valid++;
+
+              }
+
+            }
+
+          }
+
+          coverage=total
+
+            ? Math.round(valid/total*100)
+
+            : 0;
+
+        }
+
+        results.push({
+
+          brand:product.brand,
+
+          product:product.name,
+
+          status:!texture
+
+            ? 'FALLBACK'
+
+            : coverage>=85
+
+              ? 'READY'
+
+              : 'REVIEW',
+
+          coverage:coverage+'%'
+
+        });
+
+        console.info(
+
+          'V5.6 AUDIT',
+
+          (i+1)+'/'+products.length,
+
+          product.name,
+
+          results[results.length-1].status
+
+        );
+
+        await new Promise(resolve=>{
+
+          setTimeout(resolve,50);
+
+        });
+
+      }
+
+      const report={
+
+        total:results.length,
+
+        ready:results.filter(
+
+          p=>p.status==='READY'
+
+        ).length,
+
+        review:results.filter(
+
+          p=>p.status==='REVIEW'
+
+        ).length,
+
+        fallback:results.filter(
+
+          p=>p.status==='FALLBACK'
+
+        ).length,
+
+        products:results
+
+      };
+
+      console.table(results);
+
+      console.info(
+
+        'V5.6 FINAL AUDIT',
+
+        report
+
+      );
+
+      window.LensAuditReport=report;
+
+      return report;
+
+    } finally {
+
+      auditing=false;
+
+    }
+
+  }
+
+  /* =========================================
+     SESSION PROTECTION
+     ========================================= */
+
+  function init() {
+
+    const root=document.getElementById(
+
+      'contactExperience'
+
+    );
+
+    if (!root) return;
+
+    root.addEventListener('click',()=>{
+
+      revision++;
+
+    },true);
+
+    const panel=document.getElementById(
+
+      'contactTryon'
+
+    );
+
+    const observer=new MutationObserver(()=>{
+
+      if (root.hidden || panel?.hidden) {
+
+        revision++;
+
+      }
+
+    });
+
+    observer.observe(root,{
+
+      attributes:true,
+
+      attributeFilter:['hidden']
+
+    });
+
+    if (panel) {
+
+      observer.observe(panel,{
+
+        attributes:true,
+
+        attributeFilter:['hidden']
+
+      });
+
+    }
+
+  }
+
+  window.addEventListener('pagehide',()=>{
+
+    revision++;
+
+  });
+
+  document.addEventListener(
+
+    'visibilitychange',
+
+    ()=>{
+
+      if (document.hidden) revision++;
+
+    }
+
+  );
+
+  /* =========================================
+     PRESERVE EXISTING FEATURES
+     ========================================= */
+
+  window.LensLibrary={
+
+    ...base,
+
+    version:'5.6',
+
+    apply,
+
+    prepareTexture:prepare,
+
+    auditAll,
+
+    textureStatus:()=>({
+
+      total:base.getAllProducts().length,
+
+      ready:[...cache.values()]
+        .filter(Boolean).length,
+
+      unavailable:[...cache.values()]
+        .filter(v=>v===null).length,
+
+      auditing
+
+    })
+
+  };
+
+  if (document.readyState==='loading') {
+
+    document.addEventListener(
+
+      'DOMContentLoaded',
+
+      init
+
+    );
+
+  } else {
+
+    init();
+
+  }
+
+  console.info(
+
+    'THE BLUE FRAME V5.6 REAL LENS PRO',
+
+    base.getAllProducts().length,
+
+    'PRODUCTS SUPPORTED'
+
+  );
+
+})();
