@@ -2343,3 +2343,467 @@
   );
 
 })();
+
+
+/* =========================================
+   THE BLUE FRAME
+   NATURAL IRIS ENGINE V5.4
+   ========================================= */
+
+(() => {
+
+  'use strict';
+
+  const base = window.LensLibrary;
+
+  if (!base || base.version === '5.4') return;
+
+  const clamp = (v, a, b) =>
+    Math.max(a, Math.min(b, v));
+
+  const mix = (a, b, t) =>
+    a + (b - a) * t;
+
+  function smooth(a, b, v) {
+
+    const t = clamp((v - a) / (b - a), 0, 1);
+
+    return t * t * (3 - 2 * t);
+
+  }
+
+  function rgb(hex) {
+
+    const n = parseInt(
+      String(hex).replace('#', ''), 16
+    );
+
+    return [
+      (n >> 16) & 255,
+      (n >> 8) & 255,
+      n & 255
+    ];
+
+  }
+
+  function luminance(r, g, b) {
+
+    return r * .2126 +
+           g * .7152 +
+           b * .0722;
+
+  }
+
+  function inside(x, y, points) {
+
+    let result = false;
+
+    for (
+      let i = 0, j = points.length - 1;
+      i < points.length;
+      j = i++
+    ) {
+
+      const a = points[i];
+      const b = points[j];
+
+      if (
+        (a.y > y) !== (b.y > y) &&
+        x < (b.x - a.x) * (y - a.y) /
+            (b.y - a.y) + a.x
+      ) {
+
+        result = !result;
+
+      }
+
+    }
+
+    return result;
+
+  }
+
+  function edgeDistance(x, y, points) {
+
+    let min = Infinity;
+
+    for (let i = 0; i < points.length; i++) {
+
+      const a = points[i];
+      const b = points[(i + 1) % points.length];
+
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+
+      const len = dx * dx + dy * dy;
+
+      const t = len
+        ? clamp(
+            ((x - a.x) * dx +
+             (y - a.y) * dy) / len,
+            0, 1
+          )
+        : 0;
+
+      min = Math.min(
+        min,
+        Math.hypot(
+          x - a.x - t * dx,
+          y - a.y - t * dy
+        )
+      );
+
+    }
+
+    return min;
+
+  }
+
+  function renderNaturalEye(
+    ctx, eye, product, strength
+  ) {
+
+    const radius = eye.radius;
+
+    if (!Number.isFinite(radius) ||
+        radius < 3) return;
+
+    const rx = clamp(
+      Math.abs(eye.ring[0].x - eye.ring[2].x) / 2,
+      radius * .75,
+      radius * 1.15
+    );
+
+    const ry = clamp(
+      Math.abs(eye.ring[1].y - eye.ring[3].y) / 2,
+      radius * .75,
+      radius * 1.15
+    );
+
+    const left = Math.max(
+      0, Math.floor(eye.x - rx - 2)
+    );
+
+    const top = Math.max(
+      0, Math.floor(eye.y - ry - 2)
+    );
+
+    const right = Math.min(
+      ctx.canvas.width,
+      Math.ceil(eye.x + rx + 2)
+    );
+
+    const bottom = Math.min(
+      ctx.canvas.height,
+      Math.ceil(eye.y + ry + 2)
+    );
+
+    const w = right - left;
+    const h = bottom - top;
+
+    if (w < 2 || h < 2) return;
+
+    const image = ctx.getImageData(
+      left, top, w, h
+    );
+
+    const pixels = image.data;
+
+    const original = new Uint8ClampedArray(
+      pixels
+    );
+
+    const color = rgb(product.color);
+    const edge = rgb(product.edge);
+
+    let total = 0;
+    let count = 0;
+
+    const samples = [];
+
+    /* Analyze natural iris lighting. */
+
+    for (let y = 0; y < h; y++) {
+
+      for (let x = 0; x < w; x++) {
+
+        const gx = left + x + .5;
+        const gy = top + y + .5;
+
+        const d = Math.hypot(
+          (gx - eye.x) / rx,
+          (gy - eye.y) / ry
+        );
+
+        if (
+          d < .48 || d > .86 ||
+          !inside(gx, gy, eye.lid)
+        ) continue;
+
+        const i = (y * w + x) * 4;
+
+        const l = luminance(
+          original[i],
+          original[i + 1],
+          original[i + 2]
+        );
+
+        if (l > 10 && l < 170) {
+
+          total += l;
+          count++;
+          samples.push(l);
+
+        }
+
+      }
+
+    }
+
+    samples.sort((a, b) => a - b);
+
+    const average = count
+      ? total / count
+      : 60;
+
+    const median = samples.length
+      ? samples[Math.floor(samples.length / 2)]
+      : average;
+
+    const reference = average * .4 + median * .6;
+
+    /* Natural color transmission. */
+
+    for (let y = 0; y < h; y++) {
+
+      for (let x = 0; x < w; x++) {
+
+        const gx = left + x + .5;
+        const gy = top + y + .5;
+
+        const dx = (gx - eye.x) / rx;
+        const dy = (gy - eye.y) / ry;
+
+        const d = Math.hypot(dx, dy);
+
+        if (d <= .30 || d >= 1) continue;
+
+        if (!inside(gx, gy, eye.lid)) continue;
+
+        const i = (y * w + x) * 4;
+
+        const r = original[i];
+        const g = original[i + 1];
+        const b = original[i + 2];
+
+        const l = luminance(r, g, b);
+
+        const sat =
+          Math.max(r, g, b) -
+          Math.min(r, g, b);
+
+        /* Preserve real reflections. */
+
+        if (l > 180 && sat < 55) continue;
+
+        /* Preserve the natural pupil. */
+
+        if (d < .60 && l < 25) continue;
+
+        const inner = smooth(.34, .57, d);
+
+        const outer =
+          1 - smooth(.86, 1, d);
+
+        const lidFade = smooth(
+          0,
+          Math.max(1, radius * .09),
+          edgeDistance(gx, gy, eye.lid)
+        );
+
+        const pupilProtection =
+          d < .65
+            ? smooth(12, 43, l)
+            : 1;
+
+        const reflectionProtection =
+          1 - smooth(115, 220, l) * .98;
+
+        const ring =
+          smooth(.76, .97, d) * .48;
+
+        /* Retain the actual iris texture. */
+
+        const detail = clamp(
+          (l - reference) * .88,
+          -55, 55
+        );
+
+        const illumination = clamp(
+          .64 + reference / 255 * .60,
+          .64, 1.04
+        );
+
+        const localShadow = clamp(
+          (l + 25) / (reference + 25),
+          .48, 1.35
+        );
+
+        const targetColor = color.map(
+          (channel, c) =>
+            mix(channel, edge[c], ring)
+        );
+
+        const targetLight = luminance(
+          ...targetColor
+        );
+
+        const alpha = clamp(
+          strength * .96 *
+          inner *
+          outer *
+          lidFade *
+          pupilProtection *
+          reflectionProtection,
+          0, .86
+        );
+
+        for (let c = 0; c < 3; c++) {
+
+          const naturalColor =
+            targetLight +
+            (targetColor[c] - targetLight) * .94;
+
+          const target = clamp(
+
+            naturalColor *
+            illumination *
+            (.76 + localShadow * .24) +
+            detail,
+
+            0, 255
+
+          );
+
+          pixels[i + c] = Math.round(
+
+            mix(
+              original[i + c],
+              target,
+              alpha
+            )
+
+          );
+
+        }
+
+      }
+
+    }
+
+    ctx.putImageData(image, left, top);
+
+  }
+
+  function apply(
+    canvas,
+    originalImage,
+    landmarks,
+    product,
+    strength = .72
+  ) {
+
+    if (
+      !canvas ||
+      !originalImage ||
+      !product ||
+      !product.color ||
+      !product.edge
+    ) return false;
+
+    const ctx = canvas.getContext('2d');
+
+    if (!ctx) return false;
+
+    const eyes = base.getEyes(
+      landmarks,
+      canvas.width,
+      canvas.height
+    );
+
+    const numeric = Number(strength);
+
+    const opacity = clamp(
+      Number.isFinite(numeric)
+        ? numeric
+        : .72,
+      0, .92
+    );
+
+    try {
+
+      ctx.clearRect(
+        0, 0,
+        canvas.width,
+        canvas.height
+      );
+
+      ctx.drawImage(
+        originalImage,
+        0, 0,
+        canvas.width,
+        canvas.height
+      );
+
+      if (eyes.length !== 2) return false;
+
+      eyes.forEach(eye => {
+
+        renderNaturalEye(
+          ctx,
+          eye,
+          product,
+          opacity
+        );
+
+      });
+
+      return true;
+
+    } catch (error) {
+
+      console.warn(
+        'V5.4 natural iris fallback',
+        error
+      );
+
+      return base.apply(
+        canvas,
+        originalImage,
+        landmarks,
+        product,
+        strength
+      );
+
+    }
+
+  }
+
+  /* Preserve catalog and existing functions. */
+
+  window.LensLibrary = {
+
+    ...base,
+
+    version: '5.4',
+
+    apply
+
+  };
+
+  console.info(
+    'THE BLUE FRAME V5.4',
+    'Natural iris engine ready'
+  );
+
+})();
