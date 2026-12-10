@@ -1620,3 +1620,726 @@
   );
 
 })();
+
+
+
+/* =========================================
+   THE BLUE FRAME
+   PREMIUM IRIS ENGINE V5.3
+   ========================================= */
+
+(() => {
+
+  'use strict';
+
+  const base = window.LensLibrary;
+
+  if (!base || base.version === '5.3') return;
+
+  const clamp = (v,a,b) =>
+    Math.max(a,Math.min(b,v));
+
+  const mix = (a,b,t) =>
+    a+(b-a)*t;
+
+  function smooth(a,b,v) {
+
+    const t = clamp((v-a)/(b-a),0,1);
+
+    return t*t*(3-2*t);
+
+  }
+
+  function rgb(hex) {
+
+    const n = parseInt(
+      String(hex).replace('#',''),16
+    );
+
+    return [
+      (n>>16)&255,
+      (n>>8)&255,
+      n&255
+    ];
+
+  }
+
+  function light(r,g,b) {
+
+    return r*.2126+g*.7152+b*.0722;
+
+  }
+
+  function hash(text) {
+
+    let n = 2166136261;
+
+    for (const ch of String(text)) {
+
+      n = Math.imul(
+        n ^ ch.charCodeAt(0),
+        16777619
+      );
+
+    }
+
+    return n>>>0;
+
+  }
+
+  function inside(x,y,points) {
+
+    let result = false;
+
+    for (
+      let i=0,j=points.length-1;
+      i<points.length;
+      j=i++
+    ) {
+
+      const a=points[i];
+      const b=points[j];
+
+      if (
+        (a.y>y)!==(b.y>y) &&
+        x<(b.x-a.x)*(y-a.y)/
+          (b.y-a.y)+a.x
+      ) {
+
+        result=!result;
+
+      }
+
+    }
+
+    return result;
+
+  }
+
+  function distanceToEdge(x,y,points) {
+
+    let min=Infinity;
+
+    for (let i=0;i<points.length;i++) {
+
+      const a=points[i];
+      const b=points[(i+1)%points.length];
+
+      const dx=b.x-a.x;
+      const dy=b.y-a.y;
+
+      const len=dx*dx+dy*dy;
+
+      const t=len
+        ? clamp(
+          ((x-a.x)*dx+(y-a.y)*dy)/len,
+          0,1
+        )
+        : 0;
+
+      min=Math.min(
+        min,
+        Math.hypot(
+          x-a.x-t*dx,
+          y-a.y-t*dy
+        )
+      );
+
+    }
+
+    return min;
+
+  }
+
+  /* PRODUCT IMAGE PATHS */
+
+  const getProducts = brandId => {
+
+    return base.getProducts(brandId)
+      .map(product => {
+
+        const slug=product.name
+          .toLowerCase()
+          .replace(/\s+/g,'-');
+
+        const path=
+          './assets/lenses/'+
+          brandId+'/'+slug;
+
+        return {
+
+          ...product,
+
+          collection:
+            product.collection==='NEW COLLECTION'
+              ? 'HER DIVA'
+              : product.collection,
+
+          image:path+'-model.webp',
+
+          marketingImage:path+'-model.webp',
+
+          eyeImage:path+'-eye.webp'
+
+        };
+
+      });
+
+  };
+
+  function getBrands() {
+
+    return base.getBrands().map(brand => ({
+
+      ...brand,
+
+      image:
+        './assets/lenses/'+
+        brand.id+'/cover.webp'
+
+    }));
+
+  }
+
+  function getAllProducts() {
+
+    return getBrands().flatMap(
+      brand=>getProducts(brand.id)
+    );
+
+  }
+
+  function getProduct(id) {
+
+    return getAllProducts().find(
+      product=>product.id===id
+    ) || null;
+
+  }
+
+  function getCollections(brandId) {
+
+    const products=getProducts(brandId);
+
+    const names=[
+      ...new Set(
+        products.map(p=>p.collection)
+          .filter(Boolean)
+      )
+    ];
+
+    return names.map(name=>({
+
+      name,
+
+      count:products.filter(
+        p=>p.collection===name
+      ).length,
+
+      products:products.filter(
+        p=>p.collection===name
+      )
+
+    }));
+
+  }
+
+  /* PROCEDURAL IRIS PROFILES */
+
+  function profile(product) {
+
+    const seed=hash(
+      product.brand+':'+product.name
+    );
+
+    const color=rgb(product.color);
+    const edge=rgb(product.edge);
+
+    const mean=light(...color);
+
+    const saturation=
+      Math.max(...color)-
+      Math.min(...color);
+
+    return {
+
+      seed,
+
+      color:color.map(c=>
+        clamp(
+          mean+(c-mean)*1.15,
+          0,255
+        )
+      ),
+
+      edge,
+
+      fibers:38+(seed%37),
+
+      secondary:65+(seed%41),
+
+      phase:(seed%628)/100,
+
+      ring:.25+((seed>>>8)%30)/100,
+
+      warmth:.04+((seed>>>16)%12)/100,
+
+      contrast:.10+((seed>>>20)%8)/100,
+
+      saturation
+
+    };
+
+  }
+
+  /* EYE RENDERING */
+
+  function renderEye(
+    ctx,eye,product,strength
+  ) {
+
+    const radius=eye.radius;
+
+    if (!Number.isFinite(radius) ||
+        radius<3) return;
+
+    const left=Math.max(
+      0,Math.floor(eye.x-radius-2)
+    );
+
+    const top=Math.max(
+      0,Math.floor(eye.y-radius-2)
+    );
+
+    const right=Math.min(
+      ctx.canvas.width,
+      Math.ceil(eye.x+radius+2)
+    );
+
+    const bottom=Math.min(
+      ctx.canvas.height,
+      Math.ceil(eye.y+radius+2)
+    );
+
+    const w=right-left;
+    const h=bottom-top;
+
+    if (w<2 || h<2) return;
+
+    const image=ctx.getImageData(
+      left,top,w,h
+    );
+
+    const pixels=image.data;
+    const original=new Uint8ClampedArray(
+      pixels
+    );
+
+    const p=profile(product);
+
+    let total=0;
+    let count=0;
+
+    /* Estimate original iris brightness. */
+
+    for (let y=0;y<h;y++) {
+
+      for (let x=0;x<w;x++) {
+
+        const gx=left+x+.5;
+        const gy=top+y+.5;
+
+        const d=Math.hypot(
+          gx-eye.x,
+          gy-eye.y
+        )/radius;
+
+        if (
+          d<.52 || d>.84 ||
+          !inside(gx,gy,eye.lid)
+        ) continue;
+
+        const i=(y*w+x)*4;
+
+        const l=light(
+          original[i],
+          original[i+1],
+          original[i+2]
+        );
+
+        if (l>12 && l<175) {
+
+          total+=l;
+          count++;
+
+        }
+
+      }
+
+    }
+
+    const average=count
+      ? total/count
+      : 65;
+
+    for (let y=0;y<h;y++) {
+
+      for (let x=0;x<w;x++) {
+
+        const gx=left+x+.5;
+        const gy=top+y+.5;
+
+        const dx=gx-eye.x;
+        const dy=gy-eye.y;
+
+        const d=Math.hypot(dx,dy)/radius;
+
+        if (d<=.34 || d>=1) continue;
+
+        if (!inside(gx,gy,eye.lid)) {
+          continue;
+        }
+
+        const i=(y*w+x)*4;
+
+        const r=original[i];
+        const g=original[i+1];
+        const b=original[i+2];
+
+        const l=light(r,g,b);
+
+        const sat=
+          Math.max(r,g,b)-
+          Math.min(r,g,b);
+
+        /* Protect pupil and reflections. */
+
+        if (d<.58 && l<30) continue;
+
+        if (l>185 && sat<50) continue;
+
+        const angle=Math.atan2(dy,dx);
+
+        const inner=smooth(.34,.51,d);
+
+        const outer=
+          1-smooth(.91,1,d);
+
+        const lidFade=smooth(
+          0,
+          Math.max(1,radius*.065),
+          distanceToEdge(gx,gy,eye.lid)
+        );
+
+        /* Distinct simulated fiber patterns. */
+
+        const wave1=Math.sin(
+          angle*p.fibers+
+          d*14+p.phase
+        );
+
+        const wave2=Math.sin(
+          angle*p.secondary-
+          d*23+p.phase*2
+        );
+
+        const wave3=Math.sin(
+          angle*13+d*29+p.phase
+        );
+
+        const texture=
+          1+
+          wave1*p.contrast*.55+
+          wave2*.035+
+          wave3*.035;
+
+        const ring=smooth(
+          .74,.98,d
+        )*p.ring;
+
+        const innerTone=
+          (1-smooth(.46,.76,d))*
+          p.warmth;
+
+        /* Retain original iris detail. */
+
+        const detail=clamp(
+          (l-average)*.40,
+          -38,38
+        );
+
+        const illumination=clamp(
+          .78+average/255*.55,
+          .78,1.12
+        );
+
+        const highlight=
+          1-smooth(125,220,l)*.96;
+
+        const pupilProtection=
+          d<.62
+            ? smooth(12,45,l)
+            : 1;
+
+        const alpha=clamp(
+
+          strength*1.17*
+          inner*
+          outer*
+          lidFade*
+          highlight*
+          pupilProtection,
+
+          0,.94
+
+        );
+
+        for (let c=0;c<3;c++) {
+
+          let target=mix(
+            p.color[c],
+            p.edge[c],
+            ring
+          );
+
+          target=mix(
+            target,
+            [177,128,72][c],
+            innerTone
+          );
+
+          target=clamp(
+            target*texture*
+            illumination+detail,
+            0,255
+          );
+
+          pixels[i+c]=Math.round(
+            mix(
+              original[i+c],
+              target,
+              alpha
+            )
+          );
+
+        }
+
+      }
+
+    }
+
+    ctx.putImageData(
+      image,left,top
+    );
+
+  }
+
+  /* MAIN APPLICATION */
+
+  function apply(
+    canvas,
+    originalImage,
+    landmarks,
+    product,
+    strength=.72
+  ) {
+
+    if (
+      !canvas ||
+      !originalImage ||
+      !product ||
+      !product.color ||
+      !product.edge
+    ) return false;
+
+    const ctx=canvas.getContext('2d');
+
+    if (!ctx) return false;
+
+    const eyes=base.getEyes(
+      landmarks,
+      canvas.width,
+      canvas.height
+    );
+
+    const value=Number(strength);
+
+    const opacity=clamp(
+      Number.isFinite(value)
+        ? value
+        : .72,
+      0,.92
+    );
+
+    try {
+
+      ctx.clearRect(
+        0,0,
+        canvas.width,
+        canvas.height
+      );
+
+      ctx.drawImage(
+        originalImage,
+        0,0,
+        canvas.width,
+        canvas.height
+      );
+
+      if (eyes.length!==2) {
+        return false;
+      }
+
+      eyes.forEach(eye=>{
+
+        renderEye(
+          ctx,eye,product,opacity
+        );
+
+      });
+
+      return true;
+
+    } catch(error) {
+
+      console.warn(
+        'Premium iris fallback',
+        error
+      );
+
+      return base.apply(
+        canvas,
+        originalImage,
+        landmarks,
+        product,
+        strength
+      );
+
+    }
+
+  }
+
+  /* IMPROVED EYE PREVIEW */
+
+  function createEyePreview(
+    source,target,landmarks,padding=1.65
+  ) {
+
+    if (!source || !target) {
+      return false;
+    }
+
+    const eyes=base.getEyes(
+      landmarks,
+      source.width,
+      source.height
+    );
+
+    if (eyes.length!==2) {
+      return false;
+    }
+
+    const radius=Math.max(
+      ...eyes.map(e=>e.radius)
+    );
+
+    const margin=radius*clamp(
+      Number(padding)||1.65,
+      1.3,3
+    );
+
+    const x=Math.max(
+      0,
+      Math.min(
+        ...eyes.map(e=>e.x)
+      )-margin*2
+    );
+
+    const y=Math.max(
+      0,
+      Math.min(
+        ...eyes.map(e=>e.y)
+      )-margin
+    );
+
+    const endX=Math.min(
+      source.width,
+      Math.max(
+        ...eyes.map(e=>e.x)
+      )+margin*2
+    );
+
+    const endY=Math.min(
+      source.height,
+      Math.max(
+        ...eyes.map(e=>e.y)
+      )+margin
+    );
+
+    const w=endX-x;
+    const h=endY-y;
+
+    if (w<=0 || h<=0) return false;
+
+    target.width=1000;
+
+    target.height=Math.max(
+      1,Math.round(1000*h/w)
+    );
+
+    const ctx=target.getContext('2d');
+
+    if (!ctx) return false;
+
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
+
+    ctx.drawImage(
+      source,
+      x,y,w,h,
+      0,0,
+      target.width,
+      target.height
+    );
+
+    return true;
+
+  }
+
+  /* PRIVACY LANGUAGE */
+
+  const privacy=Object.freeze({
+
+    ...base.privacy,
+
+    reassurance:
+      'استمتعي بتجربتك بكل ثقة وخصوصية.'
+
+  });
+
+  /* PRESERVE ALL EXISTING FUNCTIONS */
+
+  window.LensLibrary={
+
+    ...base,
+
+    version:'5.3',
+
+    getBrands,
+    getProducts,
+    getAllProducts,
+    getProduct,
+    getCollections,
+    apply,
+    createEyePreview,
+    privacy
+
+  };
+
+  console.info(
+    'THE BLUE FRAME V5.3 PREMIUM IRIS',
+    getAllProducts().length,
+    'colors ready'
+  );
+
+})();
