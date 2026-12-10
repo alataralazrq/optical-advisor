@@ -1799,3 +1799,1038 @@
   }
 
 })();
+
+
+
+/* =====================================
+   THE BLUE FRAME
+   V5.3 DIGITAL BEAUTY BOUTIQUE
+   ===================================== */
+
+(() => {
+
+  'use strict';
+
+  function init() {
+
+    const $ = id => document.getElementById(id);
+
+    const root = $('contactExperience');
+    const library = window.LensLibrary;
+
+    if (!root || !library) return;
+    if ($('beauty53-style')) return;
+
+    root.classList.add('beauty53');
+
+    const style = document.createElement('style');
+
+    style.id = 'beauty53-style';
+
+    style.textContent = `
+
+    #contactExperience.beauty53 {
+      background:#FCFAF8!important;
+      color:#21151C;
+      padding:14px;
+      border-radius:20px;
+    }
+
+    .beauty53 .p52-signature {
+      font-size:23px;
+      letter-spacing:3px;
+      color:#123B83;
+    }
+
+    .beauty53 .p52-signature small {
+      color:#681332;
+      font-size:11px;
+      font-weight:bold;
+    }
+
+    .beauty53 h1 {
+      color:#351020!important;
+      font-weight:900!important;
+      font-size:clamp(25px,5vw,38px)!important;
+    }
+
+    .beauty53 .p52-divider {
+      display:none!important;
+    }
+
+    .beauty53 .p52-intro {
+      color:#4A2637;
+      font-weight:bold;
+    }
+
+    .beauty53 #contactBrandList,
+    .beauty53 #contactProductList {
+      gap:12px!important;
+    }
+
+    .beauty53 .p52-card {
+      border:0!important;
+      border-radius:16px!important;
+      box-shadow:0 8px 25px #30102020;
+      background:#FFFFFF!important;
+    }
+
+    .beauty53 .p52-brand-visual {
+      aspect-ratio:4/5;
+      border-radius:0;
+      background:linear-gradient(
+        145deg,
+        var(--b53-light,#B72163),
+        var(--b53-dark,#351020)
+      );
+    }
+
+    .beauty53 .p52-brand-visual:before {
+      display:none;
+    }
+
+    .beauty53 .p52-brand-visual:after {
+      content:'';
+      position:absolute;
+      inset:50% 0 0;
+      background:linear-gradient(
+        transparent,#000000A0
+      );
+      pointer-events:none;
+      z-index:1;
+    }
+
+    .beauty53 .p52-count {
+      top:12px;
+      right:12px;
+      background:#FFFFFF;
+      color:#21151C;
+      font-size:12px;
+    }
+
+    .beauty53 .p52-card-body {
+      padding:16px 10px;
+      gap:9px;
+    }
+
+    .beauty53 .p52-name {
+      font-size:clamp(17px,4vw,25px);
+      font-weight:900;
+      color:#21151C;
+    }
+
+    .beauty53 .p52-description {
+      font-size:14px;
+      color:#54434D;
+    }
+
+    .beauty53 .p52-cta {
+      background:linear-gradient(
+        120deg,
+        var(--b53-dark,#481022),
+        var(--b53-light,#A61951)
+      );
+      border-radius:9px;
+      font-size:14px;
+      padding:13px 8px;
+    }
+
+    .beauty53 .p52-product-visual {
+      aspect-ratio:4/5;
+      background:#EDE5E0;
+    }
+
+    .beauty53 .p52-photo {
+      object-fit:cover;
+      object-position:center 35%;
+    }
+
+    .beauty53 .p52-product-visual .p52-photo {
+      object-fit:contain;
+      background:#F3EAE5;
+    }
+
+    .beauty53 .b53-eye-strip {
+      width:100%;
+      height:80px;
+      object-fit:cover;
+      object-position:center;
+      display:block;
+    }
+
+    .beauty53 .p52-section {
+      border:1px solid #E6D9DD;
+      border-radius:16px;
+      padding:14px;
+      box-shadow:none;
+    }
+
+    .beauty53 .p52-section h3 {
+      color:#481022;
+      font-size:18px;
+    }
+
+    .beauty53 .p52-color {
+      flex:0 0 110px;
+      padding:5px!important;
+      border-radius:12px!important;
+    }
+
+    .beauty53 .p52-color-picture {
+      aspect-ratio:1.25;
+      border-radius:8px;
+    }
+
+    .beauty53 .p52-color span {
+      font-size:12px;
+      padding:4px 0;
+    }
+
+    .beauty53 .p52-color.active {
+      border:3px solid #A71951!important;
+      background:#FCE7EF!important;
+    }
+
+    .beauty53 .p52-tab {
+      background:linear-gradient(
+        135deg,
+        var(--b53-dark,#351020),
+        var(--b53-light,#A71951)
+      )!important;
+      color:white!important;
+      border:2px solid transparent!important;
+      border-radius:10px!important;
+      min-height:55px;
+      font-size:14px;
+    }
+
+    .beauty53 .p52-tab.active {
+      border-color:#D8B77B!important;
+      box-shadow:0 0 0 2px #351020;
+    }
+
+    .beauty53 .bf42-gallery {
+      grid-template-columns:1fr!important;
+      gap:8px!important;
+      padding:6px!important;
+      background:#FFFFFF;
+      border:0;
+      border-radius:18px;
+      align-items:start!important;
+    }
+
+    .beauty53 .bf42-photo {
+      height:auto!important;
+      min-height:0!important;
+      background:#FFFFFF;
+    }
+
+    .beauty53 #contactCanvas {
+      width:100%!important;
+      max-height:480px!important;
+      object-fit:contain;
+      background:#F3EAE5;
+    }
+
+    .beauty53 #contactZoom {
+      width:100%!important;
+      height:auto!important;
+      max-height:none!important;
+      object-fit:contain;
+    }
+
+    .beauty53 #contactSelected {
+      background:#351020!important;
+      border:0!important;
+      border-radius:10px!important;
+      font-size:16px;
+    }
+
+    .beauty53 .p52-primary {
+      background:linear-gradient(
+        115deg,#5B1032,#B71D59
+      )!important;
+      border:0!important;
+      border-radius:12px!important;
+      min-height:54px;
+    }
+
+    .beauty53 .p52-secondary {
+      border-radius:12px!important;
+    }
+
+    .beauty53 .bf42-privacy {
+      border-radius:12px!important;
+      box-shadow:none!important;
+    }
+
+    .beauty53 #contactTryon .bf42-privacy,
+    .beauty53 #contactTryon .privacy-panel,
+    .beauty53 #contactTryon .p52-privacy,
+    .beauty53 #contactFinish .bf42-privacy,
+    .beauty53 #contactFinish .privacy-panel,
+    .beauty53 #contactFinish .p52-privacy {
+      display:none!important;
+    }
+
+    .beauty53 #contactFinish .p52-final {
+      display:none!important;
+    }
+
+    .beauty53 #contactFinish
+    button[onclick*="copySelection"] {
+      display:none!important;
+    }
+
+    .beauty53 .b53-receipt {
+      background:#FFFFFF;
+      border:1px solid #DDC8B0;
+      border-radius:20px;
+      overflow:hidden;
+      box-shadow:0 10px 30px #35102015;
+      margin:12px 0;
+    }
+
+    .beauty53 .b53-receipt-header {
+      background:#123B83;
+      color:white;
+      padding:20px 14px;
+      text-align:center;
+    }
+
+    .beauty53 .b53-receipt-header strong {
+      font-size:22px;
+      display:block;
+    }
+
+    .beauty53 .b53-receipt-header small {
+      display:block;
+      font-size:12px;
+      letter-spacing:2px;
+      margin-top:6px;
+    }
+
+    .beauty53 .b53-receipt-product {
+      display:grid;
+      grid-template-columns:100px 1fr;
+      align-items:center;
+      gap:14px;
+      padding:16px;
+    }
+
+    .beauty53 .b53-receipt-photo {
+      width:100px;
+      height:110px;
+      object-fit:cover;
+      border-radius:10px;
+    }
+
+    .beauty53 .b53-receipt-name {
+      font-size:24px;
+      font-weight:900;
+      color:#681332;
+    }
+
+    .beauty53 .b53-receipt-brand {
+      font-size:15px;
+      font-weight:bold;
+      color:#51434B;
+    }
+
+    .beauty53 .b53-receipt-details {
+      padding:0 16px 14px;
+    }
+
+    .beauty53 .b53-detail {
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      padding:11px 0;
+      border-bottom:1px solid #EDE4E8;
+      font-size:14px;
+    }
+
+    .beauty53 .b53-detail strong {
+      color:#21151C;
+      text-align:left;
+    }
+
+    .beauty53 .b53-receipt-instruction {
+      background:#F2F5FA;
+      color:#123B83;
+      padding:16px;
+      text-align:center;
+      font-size:16px;
+      line-height:1.8;
+      font-weight:bold;
+    }
+
+    .beauty53 .b53-stock-note {
+      color:#62535B;
+      font-size:12px;
+      text-align:center;
+      padding:12px;
+      line-height:1.7;
+    }
+
+    @media(max-width:600px) {
+
+      #contactExperience.beauty53 {
+        padding:9px;
+      }
+
+      .beauty53 .p52-card-body {
+        padding:12px 8px;
+      }
+
+      .beauty53 .p52-color {
+        flex-basis:95px;
+      }
+
+      .beauty53 .b53-eye-strip {
+        height:60px;
+      }
+
+    }
+
+    `;
+
+    document.head.append(style);
+
+    const colors = {
+
+      lensme:['#442016','#BD7638'],
+
+      korean:['#581044','#D52B85'],
+
+      xlens:['#073F39','#168D77'],
+
+      diva:['#191319','#A67B39']
+
+    };
+
+    const brands = library.getBrands();
+
+    const products = brands.flatMap(
+      b => library.getProducts(b.id)
+    );
+
+    function el(tag,cls,text) {
+
+      const node = document.createElement(tag);
+
+      if (cls) node.className = cls;
+
+      if (text) node.textContent = text;
+
+      return node;
+
+    }
+
+    function setColors(node,id) {
+
+      const palette = colors[id];
+
+      if (!palette) return;
+
+      node.style.setProperty(
+        '--b53-dark',palette[0]
+      );
+
+      node.style.setProperty(
+        '--b53-light',palette[1]
+      );
+
+    }
+
+    function photo(src,cls,alt) {
+
+      const img = el('img',cls);
+
+      img.alt = alt || '';
+
+      img.decoding = 'async';
+
+      img.onerror = () => img.remove();
+
+      img.src = src;
+
+      return img;
+
+    }
+
+    function productFromCard(card) {
+
+      const name = card.querySelector(
+        '.p52-name'
+      )?.textContent.trim();
+
+      const title = (
+        $('contactBrandTitle')?.textContent || ''
+      ).toUpperCase();
+
+      const brand = brands.find(
+        b => title.includes(
+          b.name.toUpperCase()
+        )
+      );
+
+      if (!brand || !name) return null;
+
+      return library.getProducts(
+        brand.id
+      ).find(p => p.name === name);
+
+    }
+
+    function enhanceCards() {
+
+      root.querySelectorAll(
+        '#contactBrandList .p52-card'
+      ).forEach(card => {
+
+        const name = card.querySelector(
+          '.p52-name'
+        )?.textContent.trim();
+
+        const brand = brands.find(
+          b => b.name.toUpperCase() ===
+            String(name).toUpperCase()
+        );
+
+        if (brand) setColors(card,brand.id);
+
+      });
+
+      root.querySelectorAll(
+        '#contactProductList .p52-card'
+      ).forEach(card => {
+
+        if (card.dataset.b53) return;
+
+        const product = productFromCard(card);
+
+        if (!product) return;
+
+        card.dataset.b53 = 'true';
+
+        setColors(card,product.brand);
+
+        const visual = card.querySelector(
+          '.p52-product-visual'
+        );
+
+        if (visual && product.eyeImage) {
+
+          const eye = photo(
+            product.eyeImage,
+            'b53-eye-strip',
+            product.name
+          );
+
+          visual.after(eye);
+
+        }
+
+      });
+
+      root.querySelectorAll(
+        '.p52-tab'
+      ).forEach(tab => {
+
+        setColors(tab,tab.dataset.brand);
+
+      });
+
+      root.querySelectorAll(
+        '.p52-color'
+      ).forEach(card => {
+
+        if (card.dataset.b53) return;
+
+        const product = products.find(
+          p => String(p.id) ===
+            card.dataset.product &&
+            String(p.brand) ===
+            card.dataset.brand
+        );
+
+        if (!product) return;
+
+        card.dataset.b53 = 'true';
+
+        const picture = card.querySelector(
+          '.p52-color-picture'
+        );
+
+        if (!picture) return;
+
+        const existing = picture.querySelector(
+          '.p52-photo'
+        );
+
+        function fallback() {
+
+          if (picture.querySelector(
+            '.b53-fallback'
+          )) return;
+
+          if (!product.marketingImage) return;
+
+          const img = photo(
+            product.marketingImage,
+            'p52-photo loaded b53-fallback',
+            product.name
+          );
+
+          picture.append(img);
+
+        }
+
+        if (existing) {
+
+          existing.addEventListener(
+            'error',fallback,{once:true}
+          );
+
+          if (
+            existing.complete &&
+            !existing.naturalWidth
+          ) fallback();
+
+        } else {
+
+          fallback();
+
+        }
+
+      });
+
+    }
+
+    function language(container) {
+
+      if (!container) return;
+
+      const walker = document.createTreeWalker(
+        container,NodeFilter.SHOW_TEXT
+      );
+
+      let node;
+
+      while ((node=walker.nextNode())) {
+
+        const old = node.nodeValue;
+
+        const next = old
+
+          .replace(
+            /جرب اللون على عينيك/g,
+            'جربي اللون على عينيك'
+          )
+
+          .replace(
+            /جرّب اللون على عينيك/g,
+            'جربي اللون على عينيك'
+          )
+
+          .replace(
+            /جرّب العدسات/g,
+            'جربي العدسات'
+          )
+
+          .replace(
+            /جرب العدسات/g,
+            'جربي العدسات'
+          )
+
+          .replace(
+            /استمتع بتجربتك/g,
+            'استمتعي بتجربتك'
+          )
+
+          .replace(
+            /اختر اللون/g,
+            'اختاري اللون'
+          )
+
+          .replace(
+            /اختر العدسة/g,
+            'اختاري العدسة'
+          )
+
+          .replace(
+            /وافق على استخدام الكاميرا/g,
+            'وافقي على استخدام الكاميرا'
+          );
+
+        if (old !== next) {
+          node.nodeValue = next;
+        }
+
+      }
+
+    }
+
+    function cleanPrivacy() {
+
+      const camera = $('contactCameraPanel');
+
+      if (!camera) return;
+
+      const cards = camera.querySelectorAll(
+        '.bf42-privacy'
+      );
+
+      cards.forEach((card,index) => {
+
+        if (
+          index > 0 &&
+          !card.querySelector('input')
+        ) card.hidden = true;
+
+      });
+
+      camera.querySelectorAll('p')
+        .forEach(p => {
+
+          if (
+            p.closest('.bf42-privacy') ||
+            p.closest('label') ||
+            p.querySelector('input')
+          ) return;
+
+          const text = p.textContent;
+
+          if (
+            cards.length &&
+            text.includes('صورتك الشخصية') &&
+            text.includes('التجربة الافتراضية')
+          ) p.hidden = true;
+
+        });
+
+    }
+
+    let chosen = null;
+
+    function readSelection() {
+
+      const text = (
+        $('contactSelected')?.textContent || ''
+      ).trim().toUpperCase();
+
+      for (const brand of brands) {
+
+        for (const product of
+          library.getProducts(brand.id)
+        ) {
+
+          const prefix = (
+            brand.name+' - '+product.name
+          ).toUpperCase();
+
+          if (
+            text === prefix ||
+            text.startsWith(prefix+' |')
+          ) {
+
+            chosen = {brand,product};
+
+            return;
+
+          }
+
+        }
+
+      }
+
+    }
+
+    root.addEventListener('click',event => {
+
+      const button = event.target.closest(
+        'button'
+      );
+
+      const action = button?.getAttribute(
+        'onclick'
+      ) || '';
+
+      if (action.includes(
+        'ContactAdvisor.approve'
+      )) readSelection();
+
+    },true);
+
+    function detail(label,value) {
+
+      const row = el('div','b53-detail');
+
+      row.append(
+        el('span','',label),
+        el('strong','',String(value))
+      );
+
+      return row;
+
+    }
+
+    function renderReceipt() {
+
+      const finish = $('contactFinish');
+
+      if (!finish || finish.hidden) return;
+
+      if (!chosen) return;
+
+      if (finish.querySelector(
+        '.b53-receipt'
+      )) return;
+
+      const {brand,product} = chosen;
+
+      const receipt = el(
+        'section','b53-receipt'
+      );
+
+      const header = el(
+        'div','b53-receipt-header'
+      );
+
+      header.append(
+        el('strong','','ملخص طلبك'),
+        el('small','','THE BLUE FRAME')
+      );
+
+      const item = el(
+        'div','b53-receipt-product'
+      );
+
+      const img = photo(
+        product.marketingImage ||
+        product.image,
+        'b53-receipt-photo',
+        product.name
+      );
+
+      const names = el('div');
+
+      names.append(
+
+        el(
+          'div','b53-receipt-name',
+          product.name
+        ),
+
+        el(
+          'div','b53-receipt-brand',
+          brand.name
+        )
+
+      );
+
+      item.append(img,names);
+
+      const details = el(
+        'div','b53-receipt-details'
+      );
+
+      details.append(
+
+        detail(
+          'نوع المنتج',
+          'عدسات لاصقة ملونة'
+        ),
+
+        detail('الماركة',brand.name),
+
+        detail('اللون',product.name),
+
+        detail('رمز الاختيار',product.id),
+
+        detail('الفرع','غرناطة')
+
+      );
+
+      receipt.append(
+
+        header,
+
+        item,
+
+        details,
+
+        el(
+          'div',
+          'b53-receipt-instruction',
+          'بإمكانك تصوير ملخص طلبك '+
+          'وعرضه على البائع لإتمام الشراء.'
+        ),
+
+        el(
+          'div','b53-stock-note',
+          'يتم التأكد من توفر العدسة '+
+          'والسعر والمقاس المناسب لدى البائع.'
+        )
+
+      );
+
+      finish.prepend(receipt);
+
+      const summary = $('contactSummary');
+
+      if (summary) summary.hidden = true;
+
+      finish.querySelectorAll('button')
+        .forEach(button => {
+
+          const action = button.getAttribute(
+            'onclick'
+          ) || '';
+
+          if (action.includes(
+            'ContactAdvisor.copySelection'
+          )) button.hidden = true;
+
+          if (action.includes(
+            'ContactAdvisor.home'
+          )) {
+
+            button.textContent =
+              'إنهاء التجربة';
+
+            button.classList.add(
+              'p52-primary'
+            );
+
+          }
+
+        });
+
+    }
+
+    let scheduled = false;
+
+    function refresh() {
+
+      if (scheduled) return;
+
+      scheduled = true;
+
+      requestAnimationFrame(() => {
+
+        scheduled = false;
+
+        const finish = $('contactFinish');
+
+        if (root.hidden) {
+
+          chosen = null;
+
+          finish?.querySelector(
+            '.b53-receipt'
+          )?.remove();
+
+          const summary = $('contactSummary');
+
+          if (summary) summary.hidden = false;
+
+          return;
+
+        }
+
+        enhanceCards();
+
+        cleanPrivacy();
+
+        language(root);
+
+        if (!$('contactTryon')?.hidden) {
+
+          readSelection();
+
+        }
+
+        if (finish && !finish.hidden) {
+
+          renderReceipt();
+
+          if (finish.querySelector(
+            '.b53-receipt'
+          )) {
+
+            const title = root.querySelector(
+              'h1'
+            );
+
+            if (
+              title &&
+              title.textContent !==
+                'اختيارك جاهز'
+            ) {
+
+              title.textContent =
+                'اختيارك جاهز';
+
+            }
+
+          }
+
+        } else {
+
+          finish?.querySelector(
+            '.b53-receipt'
+          )?.remove();
+
+          const summary = $('contactSummary');
+
+          if (summary) summary.hidden = false;
+
+        }
+
+      });
+
+    }
+
+    const observer = new MutationObserver(
+      refresh
+    );
+
+    observer.observe(root,{
+
+      childList:true,
+
+      subtree:true,
+
+      characterData:true,
+
+      attributes:true,
+
+      attributeFilter:['hidden']
+
+    });
+
+    language($('contactCategory'));
+
+    refresh();
+
+    console.info(
+      'THE BLUE FRAME V5.3 BEAUTY READY'
+    );
+
+  }
+
+  if (document.readyState === 'loading') {
+
+    document.addEventListener(
+      'DOMContentLoaded',init
+    );
+
+  } else {
+
+    init();
+
+  }
+
+})();
