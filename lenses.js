@@ -2807,3 +2807,1026 @@
   );
 
 })();
+
+
+/* =========================================
+   THE BLUE FRAME
+   REAL CATALOG IRIS ENGINE V5.5
+   ALL BRANDS - ALL PRODUCTS
+   ========================================= */
+
+(() => {
+
+  'use strict';
+
+  const base = window.LensLibrary;
+
+  if (!base || base.version === '5.5') return;
+
+  const textures = new Map();
+  const pending = new Map();
+
+  let mesh = null;
+  let queue = Promise.resolve();
+
+  const SIZE = 128;
+
+  const clamp = (v,a,b) =>
+    Math.max(a,Math.min(b,v));
+
+  const mix = (a,b,t) =>
+    a+(b-a)*t;
+
+  function smooth(a,b,v) {
+
+    const t = clamp((v-a)/(b-a),0,1);
+
+    return t*t*(3-2*t);
+
+  }
+
+  function light(r,g,b) {
+
+    return r*.2126+g*.7152+b*.0722;
+
+  }
+
+  function inside(x,y,points) {
+
+    let result = false;
+
+    for (
+      let i=0,j=points.length-1;
+      i<points.length;
+      j=i++
+    ) {
+
+      const a=points[i];
+      const b=points[j];
+
+      if (
+        (a.y>y)!==(b.y>y) &&
+        x<(b.x-a.x)*(y-a.y)/
+          (b.y-a.y)+a.x
+      ) {
+
+        result=!result;
+
+      }
+
+    }
+
+    return result;
+
+  }
+
+  function geometry(eye) {
+
+    const r=eye.radius;
+
+    const xs=eye.ring.map(p=>p.x);
+    const ys=eye.ring.map(p=>p.y);
+
+    return {
+
+      x:eye.x,
+      y:eye.y,
+
+      rx:clamp(
+        (Math.max(...xs)-Math.min(...xs))/2,
+        r*.70,r*1.25
+      ),
+
+      ry:clamp(
+        (Math.max(...ys)-Math.min(...ys))/2,
+        r*.70,r*1.25
+      )
+
+    };
+
+  }
+
+  /* LOAD ORIGINAL CATALOG PHOTOS */
+
+  function loadImage(src) {
+
+    return new Promise((resolve,reject)=>{
+
+      const img=new Image();
+
+      const timer=setTimeout(()=>{
+
+        reject(new Error('Image timeout'));
+
+      },12000);
+
+      img.onload=()=>{
+
+        clearTimeout(timer);
+        resolve(img);
+
+      };
+
+      img.onerror=()=>{
+
+        clearTimeout(timer);
+        reject(new Error('Image unavailable'));
+
+      };
+
+      img.src=src;
+
+    });
+
+  }
+
+  /* DETECT IRIS IN CATALOG MODEL */
+
+  async function detect(image) {
+
+    if (!window.FaceMesh) {
+
+      throw new Error('FaceMesh unavailable');
+
+    }
+
+    if (!mesh) {
+
+      mesh=new window.FaceMesh({
+
+        locateFile:file=>
+          'https://cdn.jsdelivr.net/npm/' +
+          '@mediapipe/face_mesh/'+file
+
+      });
+
+      mesh.setOptions({
+
+        maxNumFaces:1,
+        refineLandmarks:true,
+        minDetectionConfidence:.45,
+        minTrackingConfidence:.45,
+        staticImageMode:true
+
+      });
+
+    }
+
+    let result=null;
+
+    mesh.onResults(data=>{
+
+      result=data.multiFaceLandmarks?.[0]
+        || null;
+
+    });
+
+    await mesh.send({image});
+
+    return result;
+
+  }
+
+  /* EXTRACT REAL IRIS SAMPLES */
+
+  function extractTexture(image,landmarks) {
+
+    const canvas=document.createElement('canvas');
+
+    canvas.width=image.naturalWidth;
+    canvas.height=image.naturalHeight;
+
+    const ctx=canvas.getContext('2d',{
+
+      willReadFrequently:true
+
+    });
+
+    ctx.drawImage(image,0,0);
+
+    const eyes=base.getEyes(
+
+      landmarks,
+      canvas.width,
+      canvas.height
+
+    );
+
+    if (!eyes.length) return null;
+
+    const eye=eyes.slice().sort(
+
+      (a,b)=>b.radius-a.radius
+
+    )[0];
+
+    if (eye.radius<6) return null;
+
+    const geo=geometry(eye);
+
+    const data=ctx.getImageData(
+
+      0,0,canvas.width,canvas.height
+
+    ).data;
+
+    const texture=new Float32Array(
+
+      SIZE*SIZE*4
+
+    );
+
+    const samples=[];
+
+    for (let y=0;y<SIZE;y++) {
+
+      for (let x=0;x<SIZE;x++) {
+
+        const nx=(x+.5-SIZE/2)/(SIZE/2);
+        const ny=(y+.5-SIZE/2)/(SIZE/2);
+
+        const d=Math.hypot(nx,ny);
+
+        if (d<.38 || d>.97) continue;
+
+        const gx=geo.x+nx*geo.rx;
+        const gy=geo.y+ny*geo.ry;
+
+        if (!inside(gx,gy,eye.lid)) continue;
+
+        const px=Math.round(gx);
+        const py=Math.round(gy);
+
+        if (
+          px<0 || py<0 ||
+          px>=canvas.width ||
+          py>=canvas.height
+        ) continue;
+
+        const i=(py*canvas.width+px)*4;
+
+        const r=data[i];
+        const g=data[i+1];
+        const b=data[i+2];
+
+        const l=light(r,g,b);
+
+        const sat=
+          Math.max(r,g,b)-
+          Math.min(r,g,b);
+
+        /* Remove reflections and pupil. */
+
+        if (l<18) continue;
+
+        if (l>190 && sat<55) continue;
+
+        const k=(y*SIZE+x)*4;
+
+        texture[k]=r;
+        texture[k+1]=g;
+        texture[k+2]=b;
+        texture[k+3]=1;
+
+        samples.push(l);
+
+      }
+
+    }
+
+    if (samples.length<400) return null;
+
+    samples.sort((a,b)=>a-b);
+
+    const reference=
+
+      samples[Math.floor(samples.length/2)];
+
+    /* Reconstruct missing angular regions
+       using actual neighboring iris samples. */
+
+    const completed=new Float32Array(texture);
+
+    for (let y=0;y<SIZE;y++) {
+
+      for (let x=0;x<SIZE;x++) {
+
+        const k=(y*SIZE+x)*4;
+
+        if (texture[k+3]) continue;
+
+        const nx=(x+.5-SIZE/2)/(SIZE/2);
+        const ny=(y+.5-SIZE/2)/(SIZE/2);
+
+        const d=Math.hypot(nx,ny);
+
+        if (d<.38 || d>.97) continue;
+
+        const angle=Math.atan2(ny,nx);
+
+        for (let step=1;step<=48;step++) {
+
+          let found=false;
+
+          for (const sign of [-1,1]) {
+
+            const a=angle+sign*step*.065;
+
+            const sx=clamp(
+
+              Math.floor(
+                SIZE/2+
+                Math.cos(a)*d*SIZE/2
+              ),
+
+              0,SIZE-1
+
+            );
+
+            const sy=clamp(
+
+              Math.floor(
+                SIZE/2+
+                Math.sin(a)*d*SIZE/2
+              ),
+
+              0,SIZE-1
+
+            );
+
+            const j=(sy*SIZE+sx)*4;
+
+            if (!texture[j+3]) continue;
+
+            completed[k]=texture[j];
+            completed[k+1]=texture[j+1];
+            completed[k+2]=texture[j+2];
+            completed[k+3]=.80;
+
+            found=true;
+
+            break;
+
+          }
+
+          if (found) break;
+
+        }
+
+      }
+
+    }
+
+    return {
+
+      pixels:completed,
+      reference
+
+    };
+
+  }
+
+  /* CATALOG PROCESSING */
+
+  async function prepareProduct(product) {
+
+    const sources=[
+
+      product.marketingImage,
+      product.eyeImage,
+      product.image
+
+    ].filter(Boolean);
+
+    for (const src of new Set(sources)) {
+
+      try {
+
+        const image=await loadImage(src);
+
+        const landmarks=await detect(image);
+
+        if (!landmarks) continue;
+
+        const texture=extractTexture(
+
+          image,landmarks
+
+        );
+
+        if (texture) {
+
+          return texture;
+
+        }
+
+      } catch(error) {
+
+        console.warn(
+
+          'Catalog texture unavailable:',
+          product.name,
+          error.message
+
+        );
+
+      }
+
+    }
+
+    return null;
+
+  }
+
+  function prepare(product) {
+
+    if (!product) return Promise.resolve(null);
+
+    const id=product.id;
+
+    if (textures.has(id)) {
+
+      return Promise.resolve(textures.get(id));
+
+    }
+
+    if (pending.has(id)) {
+
+      return pending.get(id);
+
+    }
+
+    const task=queue.then(async()=>{
+
+      const texture=await prepareProduct(product);
+
+      textures.set(id,texture);
+
+      return texture;
+
+    }).catch(()=>{
+
+      textures.set(id,null);
+
+      return null;
+
+    });
+
+    queue=task.then(()=>undefined);
+
+    pending.set(id,task);
+
+    task.finally(()=>pending.delete(id));
+
+    return task;
+
+  }
+
+  /* REAL CATALOG TEXTURE RENDERING */
+
+  function renderEye(ctx,eye,texture,strength) {
+
+    const geo=geometry(eye);
+
+    const left=Math.max(
+
+      0,Math.floor(geo.x-geo.rx-2)
+
+    );
+
+    const top=Math.max(
+
+      0,Math.floor(geo.y-geo.ry-2)
+
+    );
+
+    const right=Math.min(
+
+      ctx.canvas.width,
+      Math.ceil(geo.x+geo.rx+2)
+
+    );
+
+    const bottom=Math.min(
+
+      ctx.canvas.height,
+      Math.ceil(geo.y+geo.ry+2)
+
+    );
+
+    const w=right-left;
+    const h=bottom-top;
+
+    if (w<2 || h<2) return;
+
+    const image=ctx.getImageData(
+
+      left,top,w,h
+
+    );
+
+    const pixels=image.data;
+
+    const original=new Uint8ClampedArray(
+
+      pixels
+
+    );
+
+    const samples=[];
+
+    for (let y=0;y<h;y++) {
+
+      for (let x=0;x<w;x++) {
+
+        const gx=left+x+.5;
+        const gy=top+y+.5;
+
+        const d=Math.hypot(
+
+          (gx-geo.x)/geo.rx,
+          (gy-geo.y)/geo.ry
+
+        );
+
+        if (d<.48 || d>.86) continue;
+
+        if (!inside(gx,gy,eye.lid)) continue;
+
+        const i=(y*w+x)*4;
+
+        const l=light(
+
+          original[i],
+          original[i+1],
+          original[i+2]
+
+        );
+
+        if (l>12 && l<175) samples.push(l);
+
+      }
+
+    }
+
+    samples.sort((a,b)=>a-b);
+
+    const reference=samples.length
+
+      ? samples[Math.floor(samples.length/2)]
+
+      : 55;
+
+    for (let y=0;y<h;y++) {
+
+      for (let x=0;x<w;x++) {
+
+        const gx=left+x+.5;
+        const gy=top+y+.5;
+
+        const nx=(gx-geo.x)/geo.rx;
+        const ny=(gy-geo.y)/geo.ry;
+
+        const d=Math.hypot(nx,ny);
+
+        if (d<.35 || d>=1) continue;
+
+        if (!inside(gx,gy,eye.lid)) continue;
+
+        const i=(y*w+x)*4;
+
+        const r=original[i];
+        const g=original[i+1];
+        const b=original[i+2];
+
+        const l=light(r,g,b);
+
+        const sat=
+
+          Math.max(r,g,b)-
+          Math.min(r,g,b);
+
+        /* Preserve customer pupil. */
+
+        if (d<.60 && l<26) continue;
+
+        /* Preserve real light reflections. */
+
+        if (l>180 && sat<55) continue;
+
+        const tx=clamp(
+
+          Math.floor((nx+1)*SIZE/2),
+
+          0,SIZE-1
+
+        );
+
+        const ty=clamp(
+
+          Math.floor((ny+1)*SIZE/2),
+
+          0,SIZE-1
+
+        );
+
+        const j=(ty*SIZE+tx)*4;
+
+        const t=texture.pixels;
+
+        if (!t[j+3]) continue;
+
+        const inner=smooth(.36,.53,d);
+
+        const outer=
+
+          1-smooth(.90,1,d);
+
+        const reflection=
+
+          1-smooth(130,225,l)*.98;
+
+        const pupil=
+
+          d<.62
+
+            ? smooth(12,40,l)
+
+            : 1;
+
+        const illumination=clamp(
+
+          .80+reference/255*.35,
+
+          .80,1.10
+
+        );
+
+        const naturalDetail=clamp(
+
+          (l-reference)*.38,
+
+          -35,35
+
+        );
+
+        const alpha=clamp(
+
+          strength*1.20*
+          inner*
+          outer*
+          reflection*
+          pupil*
+          t[j+3],
+
+          0,.94
+
+        );
+
+        for (let c=0;c<3;c++) {
+
+          const target=clamp(
+
+            t[j+c]*illumination+
+            naturalDetail,
+
+            0,255
+
+          );
+
+          pixels[i+c]=Math.round(
+
+            mix(
+
+              original[i+c],
+              target,
+              alpha
+
+            )
+
+          );
+
+        }
+
+      }
+
+    }
+
+    ctx.putImageData(image,left,top);
+
+  }
+
+  /* MAIN ENGINE */
+
+  let generation=0;
+
+  function apply(
+
+    canvas,
+    originalImage,
+    landmarks,
+    product,
+    strength=.72
+
+  ) {
+
+    const token=++generation;
+
+    if (
+      !canvas ||
+      !originalImage ||
+      !product
+    ) return false;
+
+    const texture=textures.get(product.id);
+
+    if (!texture) {
+
+      if (!textures.has(product.id)) {
+
+        prepare(product).then(result=>{
+
+          if (!result) return;
+
+          if (token!==generation) return;
+
+          const root=document.getElementById(
+
+            'contactExperience'
+
+          );
+
+          const panel=document.getElementById(
+
+            'contactTryon'
+
+          );
+
+          const selected=document.getElementById(
+
+            'contactSelected'
+
+          );
+
+          if (
+            !root || root.hidden ||
+            !panel || panel.hidden ||
+            canvas.width<2 ||
+            canvas.height<2
+          ) return;
+
+          const text=
+
+            selected?.textContent || '';
+
+          if (
+
+            !text.toUpperCase().includes(
+
+              product.name.toUpperCase()
+
+            )
+
+          ) return;
+
+          /* The new texture will be used on
+             the next strength or color change. */
+
+          const status=document.getElementById(
+
+            'contactStatus'
+
+          );
+
+          if (status) {
+
+            status.textContent=
+
+              'تم تجهيز معاينة الكتالوج. '+
+              'اختاري درجة التأثير لتحديثها.';
+
+          }
+
+        });
+
+      }
+
+      return base.apply(
+
+        canvas,
+        originalImage,
+        landmarks,
+        product,
+        strength
+
+      );
+
+    }
+
+    try {
+
+      const ctx=canvas.getContext('2d');
+
+      if (!ctx) return false;
+
+      const eyes=base.getEyes(
+
+        landmarks,
+        canvas.width,
+        canvas.height
+
+      );
+
+      if (eyes.length!==2) {
+
+        return base.apply(
+
+          canvas,
+          originalImage,
+          landmarks,
+          product,
+          strength
+
+        );
+
+      }
+
+      ctx.clearRect(
+
+        0,0,canvas.width,canvas.height
+
+      );
+
+      ctx.drawImage(
+
+        originalImage,
+        0,0,
+        canvas.width,
+        canvas.height
+
+      );
+
+      const opacity=clamp(
+
+        Number(strength)||.72,
+
+        0,.92
+
+      );
+
+      eyes.forEach(eye=>{
+
+        renderEye(
+
+          ctx,
+          eye,
+          texture,
+          opacity
+
+        );
+
+      });
+
+      return true;
+
+    } catch(error) {
+
+      console.warn(
+
+        'V5.5 fallback',
+
+        error
+
+      );
+
+      return base.apply(
+
+        canvas,
+        originalImage,
+        landmarks,
+        product,
+        strength
+
+      );
+
+    }
+
+  }
+
+  /* PREPARE SELECTED BRAND IN ADVANCE */
+
+  function initPreload() {
+
+    const root=document.getElementById(
+
+      'contactExperience'
+
+    );
+
+    if (!root) return;
+
+    root.addEventListener('click',event=>{
+
+      const button=event.target.closest(
+
+        '.p52-color,.p52-tab,.contact-card'
+
+      );
+
+      if (!button) return;
+
+      if (button.dataset.product) {
+
+        const product=base.getProduct(
+
+          button.dataset.product
+
+        );
+
+        if (product) prepare(product);
+
+        return;
+
+      }
+
+      const name=button.querySelector(
+
+        '.p52-name'
+
+      )?.textContent.trim();
+
+      if (!name) return;
+
+      const product=base.getAllProducts().find(
+
+        p=>p.name===name &&
+
+        button.closest('#contactProductList')
+
+      );
+
+      if (product) {
+
+        prepare(product);
+
+      }
+
+    },true);
+
+  }
+
+  /* PRESERVE ALL EXISTING FEATURES */
+
+  window.LensLibrary={
+
+    ...base,
+
+    version:'5.5',
+
+    apply,
+
+    prepareTexture:prepare,
+
+    textureStatus:()=>({
+
+      total:base.getAllProducts().length,
+
+      ready:[...textures.values()]
+        .filter(Boolean).length,
+
+      unavailable:[...textures.values()]
+        .filter(v=>v===null).length,
+
+      pending:pending.size
+
+    })
+
+  };
+
+  if (document.readyState==='loading') {
+
+    document.addEventListener(
+
+      'DOMContentLoaded',
+
+      initPreload
+
+    );
+
+  } else {
+
+    initPreload();
+
+  }
+
+  console.info(
+
+    'THE BLUE FRAME V5.5',
+
+    base.getAllProducts().length,
+
+    'CATALOG PRODUCTS SUPPORTED'
+
+  );
+
+})();
