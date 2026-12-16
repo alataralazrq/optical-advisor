@@ -1176,3 +1176,407 @@ console.info(
 );
 
 })();
+// BLUE FRAME V6.3-C
+(()=>{
+"use strict";
+const L=window.LensLibrary;
+if(!L||L.version!=="6.2-C")return;
+const previous=L.apply;
+
+const data=`tea|402018582f2565392c66392d60372d5d352c
+la-bella|5c33266c3e2c6f45306648345f48375d4738
+marble|69423b784e467e5a5480615e7f6465826869
+malakite|70585078635783776e7c797374757773767a
+doll|5c33266b3f2e7148366844365b3b325d3d35
+mood|431f16552a1e6840366e4b436c4f47694d46
+opal|41231b5b35297a4c3c764c3b644034603d32
+stone|4725225c3b3d62464d5e454c553f49543f49
+petroleum|4227205e4b45776e5972715f676d62646e63
+drama|66453a674a3f6b4d4460463c5947465f4f4d
+arabia-eye|724d43724f456f4f466049435648495a5151
+date|764a3b7548396e43375f3c366d5a587a635f
+cortado|906550906852896657896b60a0837ea78780
+caffe|61423d6b4c4571534e7056525d4b49614f4e
+gray|73554d77574f6e5955675a5d60595f696267
+honey|88644792684e91674d906752805d50805f56
+smokey|6f5855765f5f705f616459605e5a615d5c65
+latte|6c4331714a35754f3b724e3980574089614b
+mist|7c5b528a6a63896c657c66676b595e69585c
+caramel|744e447b554a7c5a4f78595083696591736e
+brown|77717e796d797d70757b654d7358437c614f
+sky-blue|4e2a1e603d2c716a5a717e7d6d858d698691
+sugar-gray|7e786e8b8a8190908683837d7a7975767673
+olivine|3f251b4c3026604c3b655642645c45625b45
+cloud|4e322c695c57817f6d888d76868d7e81897d
+lime|604c47674b417e6a5483745d887e62878063
+contour|50312d583a345c3e3a65433d644340664540
+snowy|6661696d65627e7476837f817f7c807c7b7f`;
+
+const palette=new Map(
+ data.trim().split("\n").map(line=>{
+  const [name,hex]=line.split("|");
+  return [
+   "lensme-"+name,
+   hex.match(/.{2}/g).map(x=>parseInt(x,16))
+  ];
+ })
+);
+
+const ids=[[469,470,471,472],[474,475,476,477]];
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+
+const sm=(a,b,x)=>{
+ const t=clamp((x-a)/(b-a));
+ return t*t*(3-2*t);
+};
+
+const lum=(d,i)=>
+ .2126*d[i]+.7152*d[i+1]+.0722*d[i+2];
+
+const med=a=>a.length?
+ a.sort((x,y)=>x-y)[Math.floor(a.length/2)]:0;
+
+function inside(x,y,p){
+ let yes=false;
+ for(let i=0,j=p.length-1;i<p.length;j=i++){
+  let a=p[i],b=p[j];
+  if(
+   (a.y>y)!==(b.y>y)&&
+   x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x
+  )yes=!yes;
+ }
+ return yes;
+}
+
+function dist(x,y,p){
+ let d=Infinity;
+ for(let i=0;i<p.length;i++){
+  const a=p[i],b=p[(i+1)%p.length];
+  const u=b.x-a.x,v=b.y-a.y;
+  const t=clamp(
+   ((x-a.x)*u+(y-a.y)*v)/(u*u+v*v||1)
+  );
+  d=Math.min(
+   d,Math.hypot(x-a.x-u*t,y-a.y-v*t)
+  );
+ }
+ return d;
+}
+
+function geo(e){
+ const [a,b,c,d]=e.ring;
+
+ let ux=(a.x-c.x)/2,uy=(a.y-c.y)/2;
+ let vx=(b.x-d.x)/2,vy=(b.y-d.y)/2;
+
+ if(ux<0){ux=-ux;uy=-uy}
+ if(vy<0){vx=-vx;vy=-vy}
+
+ if(Math.abs(ux*vy-uy*vx)<e.radius*e.radius*.3){
+  ux=e.radius;uy=0;vx=0;vy=e.radius;
+ }
+
+ return {
+  x:e.x*.8+e.ring.reduce((s,p)=>s+p.x,0)*.05,
+  y:e.y*.8+e.ring.reduce((s,p)=>s+p.y,0)*.05,
+  ux,uy,vx,vy,
+  det:ux*vy-uy*vx
+ };
+}
+
+function scaleFit(e,g,src,w,h){
+
+ const hits=[[],[]];
+
+ const Y=(x,y)=>lum(
+  src,
+  (
+   clamp(Math.floor(y),0,h-1)*w+
+   clamp(Math.floor(x),0,w-1)
+  )*4
+ );
+
+ for(let k=0;k<18;k++){
+
+  const t=k*Math.PI/9;
+  const cos=Math.cos(t),sin=Math.sin(t);
+
+  if(Math.abs(cos)<.50)continue;
+
+  const dx=g.ux*cos+g.vx*sin;
+  const dy=g.uy*cos+g.vy*sin;
+
+  let best=0,at=1;
+
+  for(let r=.82;r<=1.15;r+=.035){
+
+   const x=g.x+dx*(r+.075);
+   const y=g.y+dy*(r+.075);
+
+   if(!inside(x,y,e.lid)||dist(x,y,e.lid)<.5)
+    continue;
+
+   const a=Y(g.x+dx*(r-.075),g.y+dy*(r-.075));
+   const b=Y(x,y),score=b-a;
+
+   if(score>best){
+    best=score;
+    at=r;
+   }
+  }
+
+  if(best>Math.max(
+   12,Y(g.x+dx*.7,g.y+dy*.7)*.19
+  ))hits[cos>0?1:0].push(at);
+
+ }
+
+ if(hits[0].length<2||hits[1].length<2)return 1;
+
+ const a=med(hits[0]),b=med(hits[1]);
+
+ if(Math.abs(a-b)>.13)return 1;
+
+ return clamp((a+b)/2+.02,.95,1.09);
+}
+
+function radial(colors,r){
+ const t=clamp((r-.44)/.47)*5;
+ const i=Math.floor(t);
+ const j=Math.min(5,i+1),f=t-i;
+
+ return [0,1,2].map(c=>
+  colors[i*3+c]*(1-f)+colors[j*3+c]*f
+ );
+}
+
+function paint(ctx,e,col,strength){
+
+ const g=geo(e),R=e.radius;
+ const w=ctx.canvas.width,h=ctx.canvas.height;
+
+ const x0=Math.max(
+  0,Math.floor(g.x-Math.abs(g.ux)-Math.abs(g.vx)-2)
+ );
+
+ const y0=Math.max(
+  0,Math.floor(g.y-Math.abs(g.uy)-Math.abs(g.vy)-2)
+ );
+
+ const W=Math.min(
+  w,Math.ceil(g.x+Math.abs(g.ux)+Math.abs(g.vx)+2)
+ )-x0;
+
+ const H=Math.min(
+  h,Math.ceil(g.y+Math.abs(g.uy)+Math.abs(g.vy)+2)
+ )-y0;
+
+ if(W<1||H<1)return false;
+
+ const im=ctx.getImageData(x0,y0,W,H);
+ const out=im.data;
+ const src=new Uint8ClampedArray(out);
+
+ const p=[],iris=[],pupil=[];
+
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+
+  const X=x0+x+.5,Y=y0+y+.5;
+  const dx=X-g.x,dy=Y-g.y;
+
+  const u=(dx*g.vy-dy*g.vx)/g.det;
+  const v=(dy*g.ux-dx*g.uy)/g.det;
+  const r=Math.hypot(u,v);
+
+  if(r>=1||!inside(X,Y,e.lid))continue;
+
+  const i=(y*W+x)*4,l=lum(src,i);
+
+  p.push({x,y,X,Y,i,u,v,r,l});
+
+  if(r<.22)pupil.push(l);
+  if(r>.53&&r<.84&&v>=-.12)iris.push(l);
+
+ }
+
+ if(p.length<10)return true;
+
+ const base=Math.max(17,med(iris)||45);
+ const pL=med(pupil);
+
+ let pr=.28;
+
+ if(base>pL+7){
+
+  for(let r=.24;r<=.54;r+=.04){
+
+   const a=p.filter(q=>
+    Math.abs(q.r-r)<.045&&Math.abs(q.v)<.6
+   ).map(q=>q.l);
+
+   if(a.length>=3&&med(a)<pL+(base-pL)*.45)
+    pr=r;
+   else if(r>.30)break;
+
+  }
+
+ }else pr=.40;
+
+ pr=clamp(pr,.26,.51);
+
+ const power=clamp(strength*1.22,0,.92);
+
+ for(const q of p){
+
+  const {x,y,X,Y,i,u,v,r,l}=q;
+  const d=dist(X,Y,e.lid);
+
+  const lid=sm(
+   Math.max(.25,R*(v<0?.04:.013)),
+   Math.max(.8,R*(v<0?.15:.095)),d
+  );
+
+  const dark=1-.65*
+   (1-sm(.28,.80,l/base))*
+   (1-sm(R*.08,R*.27,d));
+
+  const highlight=1-sm(
+   Math.max(115,base*1.7),
+   Math.max(185,base*2.5),l
+  );
+
+  const alpha=power*
+   sm(pr+.005,pr+.11,r)*
+   (1-sm(.94,1,r))*lid*dark*highlight;
+
+  let sum=0,n=0;
+
+  for(let yy=Math.max(0,y-1);yy<=Math.min(H-1,y+1);yy++)
+   for(let xx=Math.max(0,x-1);xx<=Math.min(W-1,x+1);xx++){
+    sum+=lum(src,(yy*W+xx)*4);
+    n++;
+   }
+
+  const detail=clamp(
+   (l-sum/Math.max(n,1))*.76,-23,23
+  );
+
+  const angle=Math.atan2(v,u);
+
+  const fibers=(
+   Math.sin(37*angle+5*r)+
+   .5*Math.sin(63*angle-4*r)
+  )*2.8;
+
+  const shade=clamp(.82+.24*l/base,.80,1.15);
+
+  const rgb=radial(
+   col,.44+.47*clamp((r-pr)/(1-pr))
+  );
+
+  for(let c=0;c<3;c++){
+
+   const target=clamp(
+    rgb[c]*shade+detail+fibers,0,255
+   );
+
+   out[i+c]=Math.round(
+    src[i+c]+(target-src[i+c])*alpha
+   );
+
+  }
+
+ }
+
+ ctx.putImageData(im,x0,y0);
+ return true;
+}
+
+L.apply=function(
+ canvas,original,landmarks,product,strength=.72
+){
+
+ if(!canvas||!original||!product||!landmarks)
+  return false;
+
+ const w=canvas.width,h=canvas.height;
+ const eyes=L.getEyes(landmarks,w,h);
+
+ if(eyes.length!==2)return false;
+
+ try{
+
+  const tmp=document.createElement("canvas");
+  tmp.width=w;tmp.height=h;
+
+  const sc=tmp.getContext(
+   "2d",{willReadFrequently:true}
+  );
+
+  sc.drawImage(original,0,0,w,h);
+
+  const src=sc.getImageData(0,0,w,h).data;
+  const fit=landmarks.slice();
+
+  const fitted=eyes.map((e,k)=>{
+
+   const g=geo(e);
+   const s=scaleFit(e,g,src,w,h);
+
+   const ring=e.ring.map((p,j)=>{
+
+    const q={
+     x:e.x+(p.x-e.x)*s,
+     y:e.y+(p.y-e.y)*s
+    };
+
+    fit[ids[k][j]]={
+     ...landmarks[ids[k][j]],
+     x:q.x/w,y:q.y/h
+    };
+
+    return q;
+   });
+
+   return {...e,ring,radius:e.radius*s};
+
+  });
+
+  const col=palette.get(product.id);
+
+  if(!col)return previous.call(
+   L,canvas,original,fit,product,strength
+  );
+
+  const ctx=canvas.getContext(
+   "2d",{willReadFrequently:true}
+  );
+
+  ctx.clearRect(0,0,w,h);
+  ctx.drawImage(original,0,0,w,h);
+
+  return fitted.map(e=>paint(
+   ctx,e,col,clamp(Number(strength)||0)
+  )).every(Boolean);
+
+ }catch(err){
+
+  console.warn("V6.3 adaptive iris:",err);
+
+  return previous.call(
+   L,canvas,original,landmarks,product,strength
+  );
+
+ }
+
+};
+
+L.version="6.3-C";
+L.lensMeRadialProfiles=palette.size;
+
+console.info(
+ "BLUE FRAME V6.3-C | Iris fit + "+
+ palette.size+" Lens Me profiles"
+);
+
+})();
