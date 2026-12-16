@@ -1580,3 +1580,456 @@ console.info(
 );
 
 })();
+
+// BLUE FRAME V6.4-C
+(()=>{
+"use strict";
+const L=window.LensLibrary;
+if(!L||L.version!=="6.3-C"){
+ console.warn("V6.4 requires V6.3-C");return;
+}
+const previous=L.apply,preview=L.createEyePreview;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const sm=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
+const lum=(d,i)=>.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];
+const samples=Uint8Array.from(atob("f4CBgIF/gH+CgIB/gICAgH6Efn9/h3x/fIOFgH+AfYF/f4V9f4GCgoF8f4F+gYR9gIGAgYB/f36CgIN9fYCDfod8f39+g4F/foJ/gYF/gH2EgIB/gH+Ef4B/gH6CgIJ8g39/foCAgoF9gICAf4SCfn5/g39+gIJ/gIB+goGBfX6BgYF/goCCfYN9gn98g4N9gYGAf4R/gH99foCDgn9+goF9fYJ/goJ+gX2EgXmEgniIfYCBfYN8iX1+e4CFgIR9foKAgoCAgHyAgIZ8foKFgX19g4CAeYOCf4N+gXyGfX+AgYCAgn1/goN+gHyBf4KAf4R/hHd/hneGgH+Cgn58hYiGgXd6foKAfnx7ioGAhYF4gH2Ee4l5gYN+gIB/goV7fn+Dh3qFfYF4hoB+f3uDeIKAfoOEgoN+f4WCfX1+f4SEhnx6gXqFd4CEgYGDfYOAeIaDgn59gYGBgYJ8foCDgn+AfoGAgYF+fYSBgX+AfoGAgoB/fYKCgICAfn+AgIV9e4OFfn+Afn6EgoR6f4KCfX58iYB7f4KAgoN8fYCAgIOBgIB9foCAgYB/hH6Bf4B+hH6Af35/gYGAf4J/gXx+gIOBhIGCf3yAgYN8f4GAgH2BgIR+gX5/hIB/fn+AhYN7goF/gH1+goGCgoJ9e4GEgn9/fn+Cg4J7fIR9goV8gX59g36CfIV+f4F+iXiCgHyEfYODfH6ChHqCfoKBgX+Cf31/g4CAfoGAfYOBf4GCfoB+f4N/gYCCe4OBgYB+f4R+foKBf4GDfn+Af4KAf4R7f4KAgICDf4F/gX+AhHuAgn+Af4N/fYCFfoF+foCCgIF/fIKCgnyDgn2CgoF8gYCBfoB+gn9/goGAf4KBfoB+hIN+fIGCfYSBfoB/hH99gX+Bf39+hX98inaGgX5+fn+Ge4aBe3yIf32AgYJ6hX9/gXmGf4CAe4h5hICJdn+GfYF+gIN4dIeMfXZ8hIB9gIB0e4uMiHt4fYh4gX1/e3qMhnl5hIF+fYR7dX+Mf3R5iHuBgH6CfH+FgXuCiHp/g4N+e4CAf4KAg36AhIB9e3+BhIB+hIN8gYF9f4J/fYR+gYZ7f4R8gX+BgoF8goCAf4F+f4CFgH2AhH6AfIOBf3+BhH9+gn2AeoSCfIJ/f4V7hX6AfoJ/e4KDhHp+hIR9eYWCf4KAgX59fox6hIB8eIOEg397hX1/eoZ8goGCf358hYCBgHx9f4ODg3iFg4F9foCAfn+EgoB7hYF9f4F+fYGDgoB6g4Z7foN/fX+Eg398gn+C"),c=>c.charCodeAt(0));
+const indices=new Map(L.getAllProducts().map((p,i)=>[p.id,i]));
+
+function refine(canvas,original,e,p){
+ const R=e.radius,[a,b,c,d]=e.ring;
+ let ux=(a.x-c.x)/2,uy=(a.y-c.y)/2;
+ let vx=(b.x-d.x)/2,vy=(b.y-d.y)/2;
+
+ if(ux<0){ux=-ux;uy=-uy}
+ if(vy<0){vx=-vx;vy=-vy}
+ if(Math.abs(ux*vy-uy*vx)<R*R*.3){
+  ux=R;uy=0;vx=0;vy=R;
+ }
+
+ const det=ux*vy-uy*vx;
+ const x0=Math.max(0,Math.floor(e.x-R*1.6));
+ const y0=Math.max(0,Math.floor(e.y-R*1.6));
+
+ const W=Math.min(canvas.width-x0,Math.ceil(R*3.2)+2);
+ const H=Math.min(canvas.height-y0,Math.ceil(R*3.2)+2);
+ if(W<3||H<3)return;
+
+ const buf=document.createElement("canvas");
+ buf.width=W;buf.height=H;
+
+ const sc=buf.getContext("2d",{willReadFrequently:true});
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});
+
+ sc.drawImage(original,-x0,-y0,canvas.width,canvas.height);
+
+ const src=sc.getImageData(0,0,W,H).data;
+ const img=ctx.getImageData(x0,y0,W,H);
+ const out=img.data;
+ const idx=indices.get(p.id),span=idx*12;
+
+ for(let y=1;y<H-1;y++){
+  for(let x=1;x<W-1;x++){
+   const i=(y*W+x)*4;
+   const dx=x0+x+.5-e.x,dy=y0+y+.5-e.y;
+   const u=(dx*vy-dy*vx)/det;
+   const v=(dy*ux-dx*uy)/det;
+   const r=Math.hypot(u,v);
+
+   if(r>.1+1.12||r<.26)continue;
+
+   const change=
+    Math.abs(out[i]-src[i])+
+    Math.abs(out[i+1]-src[i+1])+
+    Math.abs(out[i+2]-src[i+2]);
+
+   if(!change)continue;
+
+   const l=lum(src,i);
+   const local=(
+    lum(src,i-4)+lum(src,i+4)+
+    lum(src,i-W*4)+lum(src,i+W*4)
+   )/4;
+
+   const angle=clamp(
+    (Math.atan2(Math.abs(v),u)-Math.PI*.1)/(Math.PI*.8)
+   )*11;
+
+   const n=Math.floor(angle),f=angle-n;
+   const pattern=idx===undefined?0:(
+    samples[span+n]*(1-f)+
+    samples[span+Math.min(n+1,11)]*f-128
+   );
+
+   const mask=
+    sm(3,23,change)*
+    sm(.32,.50,r)*
+    (1-sm(.82,1.08,r))*
+    sm(12,38,l)*
+    (1-sm(160,225,l));
+
+   const detail=mask*clamp(
+    (l-local)*.6+pattern*.8,-15,15
+   );
+
+   const fade=1-.16*sm(.83,1.08,r);
+
+   for(let k=0;k<3;k++){
+    out[i+k]=Math.round(clamp(
+     src[i+k]+(out[i+k]-src[i+k])*fade+detail,
+     0,255
+    ));
+   }
+  }
+ }
+
+ ctx.putImageData(img,x0,y0);
+ buf.width=buf.height=1;
+}
+
+L.apply=function(canvas,original,landmarks,product,strength=.72){
+ const s=clamp(Number(strength)||0);
+
+ const factor={
+  lensme:.21,
+  diva:.28,
+  xlens:.24,
+  korean:.24
+ }[product?.brand]??.24;
+
+ const gain=s*(1-factor*s)*(
+  ['lensme-sky-blue','lensme-cloud'].includes(product?.id)
+  ?.94:1
+ );
+
+ const ok=previous.call(
+  L,canvas,original,landmarks,product,gain
+ );
+
+ if(!ok||!s||canvas===original)return ok;
+
+ try{
+  for(const eye of L.getEyes(
+   landmarks,canvas.width,canvas.height
+  )){
+   refine(canvas,original,eye,product);
+  }
+ }catch(error){
+  console.warn("V6.4 texture:",error);
+ }
+
+ return ok;
+};
+
+let lastEyes=[],redraw=()=>{};
+
+L.createEyePreview=function(source,target,landmarks,padding){
+ const result=preview.call(L,source,target,landmarks,padding);
+
+ if(source?.id==="contactCanvas"){
+  lastEyes=result?
+   L.getEyes(landmarks,source.width,source.height)
+    .sort((a,b)=>a.x-b.x):[];
+
+  redraw();
+ }
+
+ return result;
+};
+
+function init(){
+ const $=id=>document.getElementById(id);
+ const root=$("contactExperience");
+ const tryon=$("contactTryon");
+ const zoom=$("contactZoom");
+ const face=$("contactCanvas");
+ const selected=$("contactSelected");
+
+ if(!root||!tryon||!zoom||!face||$("bf64-inspect"))return;
+
+ const style=document.createElement("style");
+
+ style.textContent=`
+ #bf64-inspect{
+  display:block;width:100%;padding:7px;
+  border:1px solid #bea283;
+  background:#fffaf5;color:#681332;
+  border-radius:10px;
+  font:600 12px Tahoma,sans-serif;
+  cursor:pointer
+ }
+
+ #bf64-dialog{
+  box-sizing:border-box;
+  max-width:min(96vw,850px);
+  width:850px;
+  max-height:92dvh;
+  overflow:auto;
+  border:1px solid #c6ab92;
+  border-radius:22px;
+  padding:16px;
+  background:#fffaf5;
+  color:#381b29;
+  font:14px Tahoma,sans-serif;
+  text-align:center
+ }
+
+ #bf64-dialog::backdrop{
+  background:#20141cbd
+ }
+
+ #bf64-dialog header,#bf64-dialog nav{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  flex-wrap:wrap;
+  margin:8px 0
+ }
+
+ #bf64-dialog header{
+  justify-content:space-between
+ }
+
+ #bf64-dialog button{
+  border:1px solid #c6ab92;
+  border-radius:30px;
+  background:white;
+  color:#681332;
+  font:600 13px Tahoma,sans-serif;
+  padding:10px 14px;
+  cursor:pointer
+ }
+
+ #bf64-dialog button[aria-pressed="true"]{
+  background:#681332;
+  color:white;
+  border-color:#681332
+ }
+
+ #bf64-dialog canvas{
+  display:block;
+  width:100%;height:auto;
+  max-height:56dvh;
+  object-fit:contain;
+  background:#e8ddd7;
+  border-radius:12px
+ }
+ `;
+
+ document.head.append(style);
+
+ const btn=document.createElement("button");
+ btn.id="bf64-inspect";
+ btn.type="button";
+ btn.textContent="تكبير تفاصيل العين";
+
+ const dialog=document.createElement("dialog");
+ dialog.id="bf64-dialog";
+ dialog.dir="rtl";
+
+ dialog.innerHTML=`
+ <header>
+  <strong>تفاصيل العدسة</strong>
+  <button type="button" data-close>إغلاق ×</button>
+ </header>
+ <div data-name></div>
+ <canvas width="1" height="1"></canvas>
+ <nav>
+  <button type="button" data-eye="both">العينان</button>
+  <button type="button" data-eye="0">العين يسار الصورة</button>
+  <button type="button" data-eye="1">العين يمين الصورة</button>
+ </nav>
+ <nav>
+  <button type="button" data-step="-1">اللون السابق</button>
+  <button type="button" data-step="1">اللون التالي</button>
+ </nav>
+ `;
+
+ document.body.append(dialog);
+
+ const inspect=dialog.querySelector("canvas");
+ const name=dialog.querySelector("[data-name]");
+ let mode="both",finger=0;
+
+ const visible=()=>!root.hidden&&!tryon.hidden&&
+  !zoom.hidden&&zoom.width>1;
+
+ const cards=()=>Array.from(
+  tryon.querySelectorAll(".p52-color")
+ );
+
+ const active=()=>tryon.querySelector(".p52-color.active");
+
+ const remembered=new Map();
+
+ function remember(){
+  const b=active();
+  if(b)remembered.set(b.dataset.brand,b.dataset.product);
+ }
+
+ function clean(){
+  inspect.width=inspect.height=1;
+  name.textContent="";
+  mode="both";
+ }
+
+ function close(){
+  if(dialog.open)dialog.close();
+  clean();
+ }
+
+ redraw=()=>{
+  if(!dialog.open||!visible())return;
+
+  name.textContent=selected?.textContent||"";
+
+  const eye=mode==="both"?null:lastEyes[Number(mode)];
+
+  if(eye){
+   const pad=eye.radius*1.65;
+
+   const x=Math.max(
+    0,Math.min(...eye.lid.map(q=>q.x))-eye.radius*.35
+   );
+
+   const y=Math.max(0,eye.y-pad);
+
+   const w=Math.min(
+    face.width,
+    Math.max(...eye.lid.map(q=>q.x))+eye.radius*.35
+   )-x;
+
+   const h=Math.min(face.height,eye.y+pad)-y;
+
+   if(w>0&&h>0){
+    inspect.width=Math.min(1000,Math.max(320,Math.round(w*3)));
+    inspect.height=Math.max(1,Math.round(inspect.width*h/w));
+
+    const ctx=inspect.getContext("2d");
+    ctx.imageSmoothingQuality="high";
+
+    ctx.drawImage(
+     face,x,y,w,h,0,0,inspect.width,inspect.height
+    );
+   }
+  }else{
+   inspect.width=zoom.width;
+   inspect.height=zoom.height;
+   inspect.getContext("2d").drawImage(zoom,0,0);
+  }
+
+  dialog.querySelectorAll("[data-eye]").forEach(b=>
+   b.setAttribute("aria-pressed",String(b.dataset.eye===mode))
+  );
+
+  dialog.querySelectorAll("[data-step]").forEach(b=>
+   b.disabled=cards().length<2
+  );
+ };
+
+ btn.addEventListener("click",()=>{
+  if(!visible())return;
+  mode="both";
+  dialog.showModal();
+  redraw();
+ });
+
+ dialog.addEventListener("close",clean);
+
+ dialog.addEventListener("click",ev=>{
+  const b=ev.target.closest("button");
+  if(!b)return;
+
+  if(b.hasAttribute("data-close")){
+   close();
+  }else if(b.dataset.eye!==undefined){
+   mode=b.dataset.eye;
+   redraw();
+  }else if(b.dataset.step!==undefined){
+   const all=cards();
+   if(!all.length)return;
+
+   const i=all.indexOf(active());
+
+   const n=(
+    Math.max(i,0)+Number(b.dataset.step)+all.length
+   )%all.length;
+
+   all[n].click();
+   requestAnimationFrame(redraw);
+  }
+ });
+
+ root.addEventListener("click",ev=>{
+  const tab=ev.target.closest(".p52-tab");
+  if(!tab)return;
+
+  remember();
+  const brand=tab.dataset.brand,token=++finger;
+
+  queueMicrotask(()=>{
+   if(token!==finger||!visible())return;
+
+   const list=cards().filter(b=>b.dataset.brand===brand);
+
+   if(!list.length||list.some(b=>
+    b.classList.contains("active")
+   ))return;
+
+   (
+    list.find(b=>b.dataset.product===remembered.get(brand))
+    ||list[0]
+   ).click();
+  });
+ },true);
+
+ function sync(){
+  if(zoom.parentNode&&zoom.nextElementSibling!==btn){
+   zoom.after(btn);
+  }
+
+  if(btn.hidden===visible())btn.hidden=!visible();
+
+  if(!visible()){
+   if(dialog.open)close();
+   remembered.clear();
+   lastEyes=[];
+  }else if(dialog.open){
+   redraw();
+  }
+ }
+
+ const watch=new MutationObserver(sync);
+
+ watch.observe(root,{
+  subtree:true,
+  childList:true,
+  attributes:true,
+  attributeFilter:["hidden"]
+ });
+
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)close();
+ });
+
+ window.addEventListener("pagehide",()=>{
+  close();
+  lastEyes=[];
+  remembered.clear();
+ });
+
+ sync();
+}
+
+if(typeof document.getElementById==="function"){
+ if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded",init,{once:true});
+ }else{
+  init();
+ }
+}
+
+L.version="6.4-C";
+
+console.info("BLUE FRAME V6.4-C | 80 catalog textures + eye inspection");
+})();
