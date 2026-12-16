@@ -908,3 +908,271 @@ console.info(
   );
 
 })();
+
+// BLUE FRAME V6.2-C | Seamless iris and eyelid transition
+(()=>{
+"use strict";
+const L=window.LensLibrary;
+if(!L||L.version!=="6.1-C")return;
+
+const apply61=L.apply;
+
+const lids=[
+ [33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7],
+ [362,398,384,385,386,387,388,466,263,249,390,373,374,380,381,382]
+];
+
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+
+const smooth=(a,b,v)=>{
+ const t=clamp((v-a)/(b-a));
+ return t*t*(3-2*t);
+};
+
+const light=(d,i)=>
+ .2126*d[i]+.7152*d[i+1]+.0722*d[i+2];
+
+function curveAt(curve,x){
+
+ for(let j=1;j<curve.length;j++){
+
+  if(x<=curve[j].x){
+
+   const a=curve[j-1],b=curve[j];
+
+   return a.y+(b.y-a.y)*
+    clamp((x-a.x)/(b.x-a.x||1));
+
+  }
+
+ }
+
+ return curve[curve.length-1].y;
+}
+
+function shape(e){
+
+ const p=e.lid,a=p[0],b=p[8];
+ const w=Math.hypot(b.x-a.x,b.y-a.y);
+
+ if(w<2)return null;
+
+ const tx=(b.x-a.x)/w;
+ const ty=(b.y-a.y)/w;
+
+ let nx=-ty,ny=tx;
+
+ const project=q=>({
+  x:(q.x-a.x)*tx+(q.y-a.y)*ty,
+  y:(q.x-a.x)*nx+(q.y-a.y)*ny
+ });
+
+ if(project(p[4]).y>project(p[12]).y){
+  nx=-nx;
+  ny=-ny;
+ }
+
+ const sort=v=>v.map(project)
+  .sort((x,y)=>x.x-y.x);
+
+ return {
+  w,nx,ny,project,
+  top:sort(p.slice(0,9)),
+  bottom:sort([p[0],...p.slice(8)])
+ };
+}
+
+function distances(s,x,y){
+
+ const q=s.project({x,y});
+
+ if(q.x<=0||q.x>=s.w)return [-1,-1];
+
+ return [
+  q.y-curveAt(s.top,q.x),
+  curveAt(s.bottom,q.x)-q.y
+ ];
+}
+
+function render(
+ canvas,original,landmarks,product,strength
+){
+
+ if(!canvas||!original||!landmarks)return false;
+
+ const w=canvas.width,h=canvas.height;
+ const eyes=L.getEyes(landmarks,w,h);
+
+ if(eyes.length!==2)return false;
+
+ const expanded=landmarks.slice();
+ const regions=[];
+
+ try{
+
+  const scratch=document.createElement("canvas");
+
+  for(let k=0;k<2;k++){
+
+   const e=eyes[k],s=shape(e),r=e.radius;
+
+   if(!s)return false;
+
+   for(let i=1;i<16;i++){
+
+    if(i===8)continue;
+
+    const top=i<8;
+    const id=lids[k][i];
+    const p=e.lid[i];
+
+    const shift=(top?-.37:.23)*r;
+
+    expanded[id]={
+     ...landmarks[id],
+     x:(p.x+s.nx*shift)/w,
+     y:(p.y+s.ny*shift)/h
+    };
+
+   }
+
+   const x=Math.max(0,Math.floor(e.x-2*r-3));
+   const y=Math.max(0,Math.floor(e.y-2*r-3));
+
+   const W=Math.min(w,Math.ceil(e.x+2*r+3))-x;
+   const H=Math.min(h,Math.ceil(e.y+2*r+3))-y;
+
+   if(W<1||H<1)return false;
+
+   scratch.width=W;
+   scratch.height=H;
+
+   const sc=scratch.getContext(
+    "2d",{willReadFrequently:true}
+   );
+
+   sc.drawImage(original,-x,-y,w,h);
+
+   const data=sc.getImageData(0,0,W,H);
+   const values=[];
+
+   for(let j=0;j<H;j++){
+
+    for(let i=0;i<W;i++){
+
+     const X=x+i+.5,Y=y+j+.5;
+
+     const rr=Math.hypot(
+      X-e.x,Y-e.y
+     )/r;
+
+     const [u,v]=distances(s,X,Y);
+
+     if(rr>.47&&rr<.84&&u>.12*r&&v>.08*r)
+      values.push(light(data.data,(j*W+i)*4));
+
+    }
+
+   }
+
+   values.sort((a,b)=>a-b);
+
+   regions.push({
+    x,y,W,H,e,s,data,
+    irisL:Math.max(
+     15,values[Math.floor(values.length/2)]||45
+    )
+   });
+
+  }
+
+  if(!apply61.call(
+   L,canvas,original,expanded,product,strength
+  ))throw new Error("Lens rendering failed");
+
+  const ctx=canvas.getContext(
+   "2d",{willReadFrequently:true}
+  );
+
+  for(const {x,y,W,H,e,s,data,irisL} of regions){
+
+   const im=ctx.getImageData(x,y,W,H);
+
+   const src=data.data;
+   const dst=im.data;
+   const r=e.radius;
+
+   for(let j=0;j<H;j++){
+
+    for(let i=0;i<W;i++){
+
+     const m=(j*W+i)*4;
+
+     const [u,v]=distances(
+      s,x+i+.5,y+j+.5
+     );
+
+     const upper=smooth(
+      Math.max(.35,r*.035),
+      Math.max(.85,r*.145),u
+     );
+
+     const lower=smooth(
+      Math.max(.15,r*.015),
+      Math.max(.60,r*.095),v
+     );
+
+     const d=light(src,m)/irisL;
+
+     const lash=1-
+      (1-smooth(.28,.78,d))*
+      (1-smooth(r*.08,r*.27,u))*.75;
+
+     const keep=upper*lower*lash;
+
+     for(let c=0;c<3;c++){
+
+      dst[m+c]=Math.round(
+       src[m+c]+(dst[m+c]-src[m+c])*keep
+      );
+
+     }
+
+    }
+
+   }
+
+   ctx.putImageData(im,x,y);
+
+  }
+
+  return true;
+
+ }catch(error){
+
+  try{
+
+   const ctx=canvas.getContext("2d");
+
+   ctx.clearRect(0,0,w,h);
+   ctx.drawImage(original,0,0,w,h);
+
+  }catch(_){}
+
+  console.warn(
+   "Blue Frame eyelid transition:",error
+  );
+
+  return false;
+ }
+}
+
+L.apply=render;
+L.version="6.2-C";
+L.eyelidProtection=true;
+
+console.info(
+ "BLUE FRAME V6.2-C | Seamless eyelid transition active"
+);
+
+})();
