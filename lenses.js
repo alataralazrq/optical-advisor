@@ -774,3 +774,137 @@ console.info(
 );
 
 })();
+
+// BLUE FRAME V6.1-C | Safe Eyelid Protection
+(()=>{
+  "use strict";
+
+  const L=window.LensLibrary;
+  if(!L || L.version!=="6.0-C") return;
+
+  const previousApply=L.apply;
+
+  const lids=[
+    [33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7],
+    [362,398,384,385,386,387,388,466,263,249,390,373,374,380,381,382]
+  ];
+
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+  function safeLids(landmarks,w,h){
+
+    const eyes=L.getEyes(landmarks,w,h);
+    if(eyes.length!==2) return null;
+
+    const adjusted=landmarks.slice();
+
+    for(let k=0;k<2;k++){
+
+      const eye=eyes[k],ids=lids[k],p=eye.lid;
+
+      const dx=p[8].x-p[0].x;
+      const dy=p[8].y-p[0].y;
+      const len=Math.hypot(dx,dy);
+
+      if(len<2) return null;
+
+      const tx=dx/len,ty=dy/len;
+      const nx=-ty,ny=tx;
+
+      const dot=q=>({
+        x:(q.x-p[0].x)*tx+(q.y-p[0].y)*ty,
+        y:(q.x-p[0].x)*nx+(q.y-p[0].y)*ny
+      });
+
+      const upper=p.slice(0,9).map(dot);
+
+      const lower=[
+        p[0],...p.slice(8).reverse()
+      ].map(dot);
+
+      const average=a=>a.slice(1,-1)
+        .reduce((s,q)=>s+q.y,0)/7;
+
+      const sign=average(lower)>=average(upper)?1:-1;
+
+      const interpolate=(curve,x)=>{
+
+        const a=curve.slice().sort((q,r)=>q.x-r.x);
+
+        for(let i=1;i<a.length;i++){
+
+          if(x<=a[i].x){
+
+            const t=clamp(
+              (x-a[i-1].x)/
+              (a[i].x-a[i-1].x||1),0,1
+            );
+
+            return a[i-1].y+
+              (a[i].y-a[i-1].y)*t;
+          }
+        }
+
+        return a[a.length-1].y;
+      };
+
+      for(let i=1;i<p.length;i++){
+
+        if(i===8) continue;
+
+        const top=i<8;
+        const q=dot(p[i]);
+
+        const opposite=interpolate(
+          top?lower:upper,q.x
+        );
+
+        const gap=Math.max(
+          0,(top?1:-1)*sign*(opposite-q.y)
+        );
+
+        const safety=Math.min(
+          eye.radius*(top ? .23 : .105),
+          gap*(top ? .26 : .16)
+        );
+
+        const shift=(top?1:-1)*sign*safety;
+        const id=ids[i];
+
+        adjusted[id]={
+          ...landmarks[id],
+          x:(p[i].x+nx*shift)/w,
+          y:(p[i].y+ny*shift)/h
+        };
+      }
+    }
+
+    return adjusted;
+  }
+
+  L.apply=function(
+    canvas,original,landmarks,product,strength
+  ){
+
+    if(!canvas || !original || !landmarks)
+      return false;
+
+    const safe=safeLids(
+      landmarks,canvas.width,canvas.height
+    );
+
+    if(!safe) return false;
+
+    return previousApply.call(
+      L,canvas,original,safe,product,strength
+    );
+  };
+
+  L.version="6.1-C";
+  L.eyelidProtection=true;
+
+  console.info(
+    "BLUE FRAME V6.1-C | Safe Eyelid Protection Active"
+  );
+
+})();
