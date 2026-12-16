@@ -5348,3 +5348,625 @@
   );
 
 })();
+
+
+
+/* =========================================
+   THE BLUE FRAME
+   IRIS PRECISION ENGINE V5.8
+   ========================================= */
+
+(() => {
+  'use strict';
+
+  const base = window.LensLibrary;
+
+  if (!base || base.version === '5.8') return;
+
+  const clamp = (v,a,b) =>
+    Math.max(a,Math.min(b,v));
+
+  const mix = (a,b,t) => a+(b-a)*t;
+
+  function smooth(a,b,v) {
+    const t=clamp((v-a)/(b-a),0,1);
+    return t*t*(3-2*t);
+  }
+
+  const light=(r,g,b)=>
+    r*.2126+g*.7152+b*.0722;
+
+  const profiles = {
+    "diva-amande":[[77,40,37],[80,44,38],[87,48,40],[90,51,42],[95,53,44],[97,54,44],[98,56,46],[100,57,48],[102,58,50],[102,59,51],[104,66,59],[114,77,72]],
+    "diva-amber":[[75,44,38],[85,54,45],[88,56,50],[88,58,51],[92,60,55],[94,65,54],[94,66,61],[96,66,62],[92,66,60],[92,68,60],[94,66,61],[98,72,66]],
+    "diva-beton":[[156,103,91],[167,104,93],[170,104,93],[172,104,93],[173,110,98],[179,122,102],[180,130,105],[180,130,105],[180,130,105],[173,116,100],[173,115,95],[173,115,95]],
+    "diva-cedar":[[81,47,36],[79,46,36],[77,45,32],[77,45,34],[74,46,36],[72,46,37],[70,45,36],[66,42,35],[60,41,34],[62,46,36],[78,50,38],[88,62,50]],
+    "diva-clay":[[98,68,64],[106,74,68],[114,78,70],[118,82,74],[122,86,81],[120,90,81],[126,92,82],[132,101,90],[139,110,101],[144,120,108],[153,131,120],[158,129,120]],
+    "diva-cream":[[68,31,28],[74,34,30],[80,40,31],[82,44,34],[84,45,34],[88,50,36],[92,56,37],[98,61,39],[94,57,39],[90,55,38],[88,52,38],[92,58,49]],
+    "diva-eitan":[[110,92,87],[110,90,84],[110,90,84],[110,90,86],[118,96,90],[132,116,112],[133,116,112],[136,119,114],[140,112,106],[132,102,89],[132,94,86],[121,93,86]],
+    "diva-gala":[[82,65,63],[82,67,65],[82,60,56],[79,61,57],[92,74,68],[86,71,68],[92,74,68],[102,88,88],[106,91,91],[106,91,91],[111,96,96],[139,102,98]],
+    "diva-gris":[[91,70,70],[94,74,72],[103,84,80],[109,88,84],[106,86,82],[103,85,83],[107,88,86],[115,98,92],[120,104,96],[124,112,111],[138,121,118],[134,112,105]],
+    "diva-ivory":[[96,67,64],[98,70,67],[102,71,72],[112,78,77],[116,82,78],[121,88,86],[124,93,92],[128,100,98],[130,102,99],[138,113,108],[141,119,114],[142,122,118]],
+    "diva-lamir":[[85,52,31],[86,56,28],[88,58,30],[88,58,29],[88,60,32],[92,60,36],[88,61,37],[87,62,41],[96,62,41],[107,72,60],[95,63,52],[93,61,51]],
+    "diva-latte":[[93,68,55],[106,74,60],[111,78,64],[117,80,68],[120,84,74],[121,88,79],[125,92,80],[126,98,86],[126,101,90],[128,104,95],[128,106,96],[128,104,98]],
+    "diva-lava":[[73,43,38],[78,48,44],[84,54,44],[88,56,46],[92,58,47],[92,60,47],[90,61,47],[94,63,50],[96,65,52],[103,67,59],[106,64,60],[110,66,62]],
+    "diva-lili":[[86,47,38],[81,43,35],[79,46,37],[77,45,40],[75,46,43],[99,58,44],[96,61,61],[85,66,63],[108,69,66],[109,74,68],[108,74,66],[88,61,59]],
+    "diva-midnight":[[89,72,67],[92,73,65],[96,80,70],[97,81,72],[98,86,76],[98,87,78],[97,88,78],[100,94,85],[104,98,90],[114,106,99],[120,106,100],[121,110,102]],
+    "diva-moon":[[75,56,55],[86,69,66],[88,73,68],[92,74,70],[90,75,70],[90,73,66],[88,73,64],[84,68,60],[81,68,60],[82,71,62],[83,68,62],[90,73,69]],
+    "diva-navy":[[80,61,58],[83,65,59],[86,66,62],[88,68,64],[88,72,67],[87,75,69],[87,76,72],[98,81,80],[102,90,84],[124,96,87],[129,100,90],[131,106,100]],
+    "diva-nut":[[60,30,27],[71,41,33],[86,58,46],[92,63,51],[96,68,52],[97,68,52],[96,70,54],[93,65,52],[93,70,53],[97,73,58],[106,80,68],[114,93,82]],
+    "diva-olivian":[[76,54,50],[79,58,54],[92,69,63],[94,74,68],[98,76,72],[106,84,79],[106,85,80],[111,93,88],[114,98,93],[118,95,89],[114,96,92],[116,99,94]],
+    "diva-sand":[[75,46,45],[82,51,46],[90,57,52],[93,62,54],[102,73,62],[106,79,64],[100,76,66],[100,77,65],[110,80,68],[110,81,66],[112,80,68],[114,84,71]],
+    "diva-steel":[[101,67,55],[98,62,48],[98,66,54],[96,68,54],[90,65,54],[88,67,55],[84,74,67],[86,80,76],[90,82,74],[110,88,75],[120,94,77],[115,95,78]],
+    "diva-toffee":[[93,55,43],[96,55,42],[103,62,46],[106,66,49],[111,69,50],[112,68,53],[110,72,54],[112,76,60],[115,77,62],[120,80,65],[124,85,70],[117,84,74]],
+    "diva-truffle":[[79,58,52],[74,55,52],[77,59,52],[74,54,48],[72,51,46],[74,54,50],[84,63,57],[90,68,62],[88,70,60],[96,70,60],[96,65,58],[96,65,56]],
+    "diva-woody":[[53,22,19],[50,22,20],[61,26,24],[69,32,28],[72,32,29],[68,32,27],[70,33,28],[71,37,29],[70,37,30],[78,42,32],[88,48,36],[91,52,39]]
+  };
+
+  const cache=new Map();
+  const pending=new Map();
+  const SIZE=128;
+
+  function inside(x,y,points) {
+    let result=false;
+
+    for(let i=0,j=points.length-1;
+        i<points.length;j=i++) {
+
+      const a=points[i];
+      const b=points[j];
+
+      if(
+        (a.y>y)!==(b.y>y) &&
+        x<(b.x-a.x)*(y-a.y)/
+        (b.y-a.y)+a.x
+      ) result=!result;
+    }
+
+    return result;
+  }
+
+  function lidDistance(x,y,points) {
+    let min=Infinity;
+
+    for(let i=0;i<points.length;i++) {
+
+      const a=points[i];
+      const b=points[(i+1)%points.length];
+
+      const dx=b.x-a.x;
+      const dy=b.y-a.y;
+      const len=dx*dx+dy*dy;
+
+      const t=len
+        ? clamp(
+            ((x-a.x)*dx+(y-a.y)*dy)/len,
+            0,1
+          )
+        : 0;
+
+      min=Math.min(
+        min,
+        Math.hypot(
+          x-a.x-t*dx,
+          y-a.y-t*dy
+        )
+      );
+    }
+
+    return min;
+  }
+
+  function geometry(eye) {
+
+    const ring=eye.ring;
+
+    const mx=ring.reduce(
+      (s,p)=>s+p.x,0
+    )/ring.length;
+
+    const my=ring.reduce(
+      (s,p)=>s+p.y,0
+    )/ring.length;
+
+    const x=eye.x*.65+mx*.35;
+    const y=eye.y*.65+my*.35;
+
+    const rx=clamp(
+      (Math.max(...ring.map(p=>p.x))-
+       Math.min(...ring.map(p=>p.x)))/2,
+      eye.radius*.72,
+      eye.radius*1.18
+    );
+
+    const ry=clamp(
+      (Math.max(...ring.map(p=>p.y))-
+       Math.min(...ring.map(p=>p.y)))/2,
+      eye.radius*.72,
+      eye.radius*1.18
+    );
+
+    return {x,y,rx,ry};
+  }
+
+  function catalogTexture(product) {
+
+    const profile=profiles[product.id];
+
+    if(!profile) return null;
+
+    const pixels=new Float32Array(
+      SIZE*SIZE*4
+    );
+
+    for(let y=0;y<SIZE;y++) {
+      for(let x=0;x<SIZE;x++) {
+
+        const u=(x+.5)/SIZE*2-1;
+        const v=(y+.5)/SIZE*2-1;
+
+        const d=Math.hypot(u,v);
+
+        if(d<.35 || d>=1) continue;
+
+        const position=clamp(
+          (d-.35)/.65*(profile.length-1),
+          0,profile.length-1
+        );
+
+        const a=Math.floor(position);
+        const b=Math.min(
+          a+1,profile.length-1
+        );
+
+        const t=position-a;
+
+        const i=(y*SIZE+x)*4;
+
+        for(let c=0;c<3;c++) {
+
+          pixels[i+c]=mix(
+            profile[a][c],
+            profile[b][c],
+            t
+          );
+        }
+
+        pixels[i+3]=1;
+      }
+    }
+
+    return {
+      pixels,
+      size:SIZE,
+      source:'catalog-radial-estimate',
+      reference:100
+    };
+  }
+
+  function prepareTexture(product) {
+
+    if(!product) return Promise.resolve(null);
+
+    const id=product.id;
+
+    if(cache.has(id)) {
+      return Promise.resolve(cache.get(id));
+    }
+
+    if(profiles[id]) {
+
+      const texture=catalogTexture(product);
+
+      cache.set(id,texture);
+
+      return Promise.resolve(texture);
+    }
+
+    if(pending.has(id)) {
+      return pending.get(id);
+    }
+
+    const task=Promise.resolve()
+      .then(()=>base.prepareTexture(product))
+      .then(texture=>{
+
+        const valid=
+          texture &&
+          texture.pixels &&
+          texture.pixels.length===SIZE*SIZE*4;
+
+        const result=valid?texture:null;
+
+        cache.set(id,result);
+
+        return result;
+      })
+      .catch(()=>null)
+      .finally(()=>pending.delete(id));
+
+    pending.set(id,task);
+
+    return task;
+  }
+
+  function sample(texture,u,v) {
+
+    const x=clamp(
+      (u+1)*SIZE/2-.5,0,SIZE-1
+    );
+
+    const y=clamp(
+      (v+1)*SIZE/2-.5,0,SIZE-1
+    );
+
+    const x0=Math.floor(x);
+    const y0=Math.floor(y);
+
+    const x1=Math.min(x0+1,SIZE-1);
+    const y1=Math.min(y0+1,SIZE-1);
+
+    const fx=x-x0;
+    const fy=y-y0;
+
+    const points=[
+      [x0,y0,(1-fx)*(1-fy)],
+      [x1,y0,fx*(1-fy)],
+      [x0,y1,(1-fx)*fy],
+      [x1,y1,fx*fy]
+    ];
+
+    const result=[0,0,0,0];
+
+    for(const [px,py,w] of points) {
+
+      const i=(py*SIZE+px)*4;
+
+      let a=texture.pixels[i+3];
+
+      if(a>1) a/=255;
+
+      a=clamp(a,0,1)*w;
+
+      for(let c=0;c<3;c++) {
+        result[c]+=texture.pixels[i+c]*a;
+      }
+
+      result[3]+=a;
+    }
+
+    if(result[3]>0) {
+
+      for(let c=0;c<3;c++) {
+        result[c]/=result[3];
+      }
+    }
+
+    return result;
+  }
+
+  function renderEye(
+    ctx,eye,texture,strength,product
+  ) {
+
+    const g=geometry(eye);
+
+    const left=Math.max(
+      0,Math.floor(g.x-g.rx-2)
+    );
+
+    const top=Math.max(
+      0,Math.floor(g.y-g.ry-2)
+    );
+
+    const right=Math.min(
+      ctx.canvas.width,
+      Math.ceil(g.x+g.rx+2)
+    );
+
+    const bottom=Math.min(
+      ctx.canvas.height,
+      Math.ceil(g.y+g.ry+2)
+    );
+
+    const w=right-left;
+    const h=bottom-top;
+
+    if(w<2 || h<2) return;
+
+    const image=ctx.getImageData(
+      left,top,w,h
+    );
+
+    const data=image.data;
+
+    const original=
+      new Uint8ClampedArray(data);
+
+    const samples=[];
+
+    for(let y=0;y<h;y++) {
+      for(let x=0;x<w;x++) {
+
+        const gx=left+x+.5;
+        const gy=top+y+.5;
+
+        const d=Math.hypot(
+          (gx-g.x)/g.rx,
+          (gy-g.y)/g.ry
+        );
+
+        if(
+          d<.48 || d>.85 ||
+          !inside(gx,gy,eye.lid)
+        ) continue;
+
+        const i=(y*w+x)*4;
+
+        const l=light(
+          original[i],
+          original[i+1],
+          original[i+2]
+        );
+
+        if(l>15 && l<180) {
+          samples.push(l);
+        }
+      }
+    }
+
+    samples.sort((a,b)=>a-b);
+
+    const reference=samples.length
+      ? samples[Math.floor(samples.length/2)]
+      : 65;
+
+    const isDiva=product.brand==='diva';
+
+    for(let y=0;y<h;y++) {
+      for(let x=0;x<w;x++) {
+
+        const gx=left+x+.5;
+        const gy=top+y+.5;
+
+        const u=(gx-g.x)/g.rx;
+        const v=(gy-g.y)/g.ry;
+
+        const d=Math.hypot(u,v);
+
+        if(d<=.35 || d>=1) continue;
+
+        if(!inside(gx,gy,eye.lid)) continue;
+
+        const i=(y*w+x)*4;
+
+        const r=original[i];
+        const green=original[i+1];
+        const b=original[i+2];
+
+        const l=light(r,green,b);
+
+        const saturation=
+          Math.max(r,green,b)-
+          Math.min(r,green,b);
+
+        if(l>185 && saturation<55) continue;
+
+        if(d<.58 && l<25) continue;
+
+        const t=sample(texture,u,v);
+
+        if(t[3]<.1) continue;
+
+        const inner=smooth(.35,.49,d);
+
+        const outer=1-smooth(.92,1,d);
+
+        const reflection=
+          1-smooth(145,235,l)*.96;
+
+        const pupil=d<.60
+          ? smooth(15,38,l)
+          : 1;
+
+        const shadow=clamp(
+          (l+35)/(reference+35),
+          .72,1.20
+        );
+
+        const illumination=
+          .92+shadow*.08;
+
+        const detail=clamp(
+          (l-reference)*.18,
+          -18,18
+        );
+
+        const lidFade=smooth(
+          0,
+          Math.max(1,eye.radius*.10),
+          lidDistance(gx,gy,eye.lid)
+        );
+
+        const alpha=clamp(
+          strength*
+          (isDiva?1.35:1.22)*
+          inner*
+          outer*
+          lidFade*
+          reflection*
+          pupil*
+          t[3],
+          0,.96
+        );
+
+        for(let c=0;c<3;c++) {
+
+          const target=clamp(
+            t[c]*illumination+detail,
+            0,255
+          );
+
+          data[i+c]=Math.round(
+            original[i+c]*(1-alpha)+
+            target*alpha
+          );
+        }
+      }
+    }
+
+    ctx.putImageData(image,left,top);
+  }
+
+  function apply(
+    canvas,
+    originalImage,
+    landmarks,
+    product,
+    strength=.72
+  ) {
+
+    if(!canvas || !originalImage || !product) {
+      return false;
+    }
+
+    if(
+      profiles[product.id] &&
+      !cache.has(product.id)
+    ) {
+
+      cache.set(
+        product.id,
+        catalogTexture(product)
+      );
+    }
+
+    const texture=cache.get(product.id);
+
+    if(!texture) {
+
+      if(!cache.has(product.id)) {
+        prepareTexture(product);
+      }
+
+      return base.apply(
+        canvas,
+        originalImage,
+        landmarks,
+        product,
+        strength
+      );
+    }
+
+    try {
+
+      const ctx=canvas.getContext('2d');
+
+      const eyes=base.getEyes(
+        landmarks,
+        canvas.width,
+        canvas.height
+      );
+
+      if(!ctx || eyes.length!==2) {
+        return false;
+      }
+
+      ctx.clearRect(
+        0,0,canvas.width,canvas.height
+      );
+
+      ctx.drawImage(
+        originalImage,
+        0,0,
+        canvas.width,
+        canvas.height
+      );
+
+      const numeric=Number(strength);
+
+      const opacity=clamp(
+        Number.isFinite(numeric)
+          ? numeric
+          : .72,
+        0,.92
+      );
+
+      eyes.forEach(eye=>{
+
+        renderEye(
+          ctx,
+          eye,
+          texture,
+          opacity,
+          product
+        );
+      });
+
+      return true;
+
+    } catch(error) {
+
+      console.warn('V5.8 fallback',error);
+
+      return base.apply(
+        canvas,
+        originalImage,
+        landmarks,
+        product,
+        strength
+      );
+    }
+  }
+
+  async function auditAll() {
+
+    const report=[];
+
+    for(const product of base.getAllProducts()) {
+
+      const texture=await prepareTexture(
+        product
+      );
+
+      report.push({
+
+        id:product.id,
+
+        status:profiles[product.id]
+          ? 'RADIAL_ESTIMATE'
+          : texture
+            ? 'LEGACY_TEXTURE'
+            : 'FALLBACK'
+
+      });
+    }
+
+    console.table(report);
+
+    window.LensAuditReport=report;
+
+    return report;
+  }
+
+  window.LensLibrary={
+
+    ...base,
+
+    version:'5.8',
+
+    apply,
+
+    prepareTexture,
+
+    auditAll
+
+  };
+
+  console.info(
+    'THE BLUE FRAME V5.8 IRIS PRECISION',
+    base.getAllProducts().length,
+    'contact lens colors'
+  );
+
+})();
