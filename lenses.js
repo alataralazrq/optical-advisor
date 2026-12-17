@@ -3503,3 +3503,905 @@ console.info(
 );
 
 })();
+// BLUE FRAME V70 | Contact lens camera only
+(()=>{
+"use strict";
+
+function boot(){
+
+ const L=window.LensLibrary;
+ const C=window.ContactAdvisor;
+ const $=id=>document.getElementById(id);
+
+ const root=$("contactExperience");
+ const panel=$("contactCameraPanel");
+ const video=$("contactVideo");
+ const button=$("contactCapture");
+ const consent=$("contactConsent");
+
+ if(!L||!C||!root||!panel||!video||!button||!consent)return false;
+
+ if(window.BlueFrameCamera70)return true;
+
+ const originalStart=C.startCamera;
+ const originalCapture=C.capture;
+ const getEyes=L.getEyes;
+
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+ const hypot=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+ const target=(w,h)=>({
+  x:w*.5,
+  y:h*.46,
+  d:Math.min(w*.33,h*.235)
+ });
+
+ const bad=(key,message)=>({
+  ok:false,key,message
+ });
+
+ function quality(points,w,h,light=true){
+
+  if(!points||points.length<478)
+   return bad("face","ضع الوجه كاملاً داخل الإطار");
+
+  const pt=i=>({
+   x:points[i]?.x*w,
+   y:points[i]?.y*h
+  });
+
+  const eyes=getEyes.call(L,points,w,h)
+  .sort((a,b)=>a.x-b.x);
+
+  if(eyes.length!==2)
+   return bad("eyes","افتح العينين وانظر مباشرة إلى الكاميرا");
+
+  const [a,b]=eyes;
+  const t=target(w,h);
+  const d=hypot(a,b);
+
+  const mx=(a.x+b.x)/2;
+  const my=(a.y+b.y)/2;
+
+  if(!Number.isFinite(d)||d<1)
+   return bad("face","ضع الوجه داخل الإطار");
+
+  if(d<t.d*.87||Math.min(a.radius,b.radius)<6)
+   return bad("near","اقترب قليلاً من الكاميرا");
+
+  if(d>t.d*1.23)
+   return bad("far","ابتعد قليلاً عن الكاميرا");
+
+  if(Math.abs(mx-t.x)>w*.075||
+     Math.abs(my-t.y)>h*.078)
+   return bad("center","حرّك الوجه حتى تصبح العينان داخل العلامتين");
+
+  const top=pt(10);
+  const chin=pt(152);
+  const nose=pt(1);
+
+  if(![
+   top.x,top.y,
+   chin.x,chin.y,
+   nose.x,nose.y
+  ].every(Number.isFinite))
+   return bad("face","ضع الوجه كاملاً داخل الإطار");
+
+  if(top.y<h*.015||
+     chin.y>h*.985||
+     top.x<0||
+     top.x>w||
+     chin.x<0||
+     chin.x>w)
+   return bad("far","أظهر الجبهة والذقن داخل الإطار");
+
+  if(Math.abs(
+   Math.atan2(b.y-a.y,b.x-a.x)
+  )>5.5*Math.PI/180)
+   return bad("roll","اجعل الرأس مستقيماً والعينين على مستوى واحد");
+
+  const ux=(b.x-a.x)/d;
+  const uy=(b.y-a.y)/d;
+
+  if(Math.abs(
+   (nose.x-mx)*ux+(nose.y-my)*uy
+  )>d*.16)
+   return bad("turn","واجه الكاميرا مباشرة دون تدوير الرأس");
+
+  if(eyes.some(e=>{
+   const v=e.lid.map(p=>-uy*p.x+ux*p.y);
+   return Math.max(...v)-Math.min(...v)<e.radius*.88;
+  }))
+   return bad("blink","افتح العينين بشكل طبيعي");
+
+  for(const [i,j,k] of [
+   [33,133,468],
+   [362,263,473]
+  ]){
+
+   const p=pt(i),q=pt(j),r=pt(k);
+   const dx=q.x-p.x,dy=q.y-p.y;
+
+   const f=(
+    (r.x-p.x)*dx+(r.y-p.y)*dy
+   )/(dx*dx+dy*dy||1);
+
+   if(!Number.isFinite(f)||f<.25||f>.75)
+    return bad("look","انظر إلى عدسة الكاميرا مباشرة");
+  }
+
+  if(!light)
+   return bad("light","تأكد من وجود إضاءة أمام الوجه");
+
+  return {
+   ok:true,
+   key:"ready",
+   message:"وضعية ممتازة • يمكنك التصوير",
+   mx,my,d
+  };
+
+ }
+
+ const api={
+  version:"7.0-C",
+  quality
+ };
+
+ window.BlueFrameCamera70=api;
+
+ const style=document.createElement("style");
+
+ style.textContent=`
+
+ #contactCameraPanel .bf70-guide-host{
+ position:relative!important;
+ }
+
+ #contactCameraPanel .bf70-guide-host .p52-oval{
+ display:none!important;
+ }
+
+ #contactCameraPanel .bf70-overlay{
+ position:absolute;
+ max-width:none!important;
+ margin:0!important;
+ pointer-events:none;
+ z-index:3;
+ display:block;
+ border-radius:16px;
+ background:transparent!important;
+ }
+
+ #contactCameraPanel .bf70-overlay[hidden],
+ #contactCameraPanel .bf70-message[hidden]{
+ display:none!important;
+ }
+
+ #contactCameraPanel .bf70-message{
+ position:absolute;
+ left:50%;
+ top:24px;
+ transform:translateX(-50%);
+ width:max-content;
+ max-width:90%;
+ box-sizing:border-box;
+ text-align:center;
+ color:#fff!important;
+ background:#123b83ed;
+ border:1px solid #ffffff70;
+ border-radius:14px;
+ padding:10px 14px;
+ font:700 14px/1.65 Tahoma,Arial,sans-serif;
+ z-index:4;
+ pointer-events:none;
+ box-shadow:0 4px 14px #0003;
+ }
+
+ #contactCameraPanel .bf70-message[data-ready="yes"]{
+ background:#08764a!important;
+ color:#fff!important;
+ }
+
+ #contactCameraPanel #contactCapture:disabled{
+ opacity:.56!important;
+ cursor:wait!important;
+ }
+
+ `;
+
+ document.head.append(style);
+
+ const overlay=document.createElement("canvas");
+
+ overlay.className="bf70-overlay";
+ overlay.hidden=true;
+ overlay.setAttribute("aria-hidden","true");
+
+ const message=document.createElement("div");
+
+ message.className="bf70-message";
+ message.hidden=true;
+ message.setAttribute("role","status");
+ message.setAttribute("aria-live","polite");
+
+ const sample=document.createElement("canvas");
+
+ sample.width=96;
+ sample.height=96;
+
+ const sampleCtx=sample.getContext("2d",{
+  willReadFrequently:true
+ });
+
+ let host=null;
+ let session=null;
+ let closing=Promise.resolve();
+ let request=0;
+
+ let ready=false;
+ let manual=false;
+ let scanning=false;
+ let capturing=false;
+ let stable=0;
+ let last=null;
+ let lastGood=0;
+
+ function live(){
+
+  return !root.hidden&&
+  !panel.hidden&&
+  !video.hidden&&
+  consent.checked&&
+  !!video.srcObject&&
+  !document.hidden;
+
+ }
+
+ function mount(){
+
+  let p=video.parentElement;
+
+  if(!p)return false;
+
+  if(!p.classList.contains("p52-camera-guide")&&
+     !p.classList.contains("bf70-guide-host")){
+
+   const wrapper=document.createElement("div");
+
+   wrapper.className="bf70-guide-host";
+
+   video.before(wrapper);
+   wrapper.append(video);
+
+   p=wrapper;
+
+  }
+
+  host=p;
+  host.classList.add("bf70-guide-host");
+
+  if(overlay.parentElement!==host)
+   host.append(overlay,message);
+
+  overlay.hidden=false;
+  message.hidden=false;
+
+  return true;
+
+ }
+
+ function draw(){
+
+  if(!host||video.hidden||!video.videoWidth)return;
+
+  const a=video.getBoundingClientRect();
+  const b=host.getBoundingClientRect();
+
+  if(a.width<1||a.height<1)return;
+
+  overlay.style.left=(
+   a.left-b.left-host.clientLeft
+  )+"px";
+
+  overlay.style.top=(
+   a.top-b.top-host.clientTop
+  )+"px";
+
+  overlay.style.width=a.width+"px";
+  overlay.style.height=a.height+"px";
+
+  const scale=Math.min(window.devicePixelRatio||1,2);
+
+  const w=Math.round(a.width*scale);
+  const h=Math.round(a.height*scale);
+
+  if(overlay.width!==w||overlay.height!==h){
+   overlay.width=w;
+   overlay.height=h;
+  }
+
+  const ctx=overlay.getContext("2d");
+  const t=target(w,h);
+
+  const fac=clamp(t.d*1.03,1,w*.46);
+
+  const ry=Math.min(t.d*1.63,h*.43);
+
+  const cy=clamp(
+   t.y+t.d*.14,
+   ry+3,
+   h-ry-3
+  );
+
+  ctx.clearRect(0,0,w,h);
+
+  ctx.strokeStyle=ready?"#5cff9a":"#63b5ff";
+
+  ctx.lineWidth=2.4*scale;
+  ctx.lineCap="round";
+
+  ctx.shadowColor="#10233c";
+  ctx.shadowBlur=2*scale;
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+   t.x,cy,fac,ry,0,0,Math.PI*2
+  );
+
+  ctx.stroke();
+
+  ctx.setLineDash([5*scale,7*scale]);
+
+  ctx.beginPath();
+
+  ctx.moveTo(t.x-fac*.92,t.y);
+  ctx.lineTo(t.x+fac*.92,t.y);
+
+  ctx.moveTo(t.x,cy-ry*.87);
+  ctx.lineTo(t.x,cy+ry*.87);
+
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+  ctx.shadowBlur=0;
+
+  for(const x of [
+   t.x-t.d*.5,
+   t.x+t.d*.5
+  ]){
+
+   ctx.beginPath();
+
+   ctx.ellipse(
+    x,t.y,t.d*.27,t.d*.145,0,0,Math.PI*2
+   );
+
+   ctx.stroke();
+
+   ctx.beginPath();
+
+   ctx.arc(
+    x,t.y,t.d*.092,0,Math.PI*2
+   );
+
+   ctx.stroke();
+
+  }
+
+ }
+
+ function display(v){
+
+  ready=v.ok;
+
+  if(message.textContent!==v.message)
+   message.textContent=v.message;
+
+  message.dataset.ready=ready?"yes":"no";
+
+  if(!capturing)
+   button.disabled=!ready&&!manual;
+
+  draw();
+
+ }
+
+ function lightOK(){
+
+  try{
+
+   sampleCtx.drawImage(video,0,0,96,96);
+
+   const d=sampleCtx.getImageData(
+    26,30,44,41
+   ).data;
+
+   let low=0,high=0,sum=0,n=0;
+
+   for(let i=0;i<d.length;i+=4){
+
+    const v=.2126*d[i]+
+    .7152*d[i+1]+
+    .0722*d[i+2];
+
+    sum+=v;
+    n++;
+
+    if(v<24)low++;
+    if(v>246)high++;
+
+   }
+
+   return sum/n>42&&
+   low/n<.78&&
+   high/n<.72;
+
+  }catch{
+
+   return true;
+
+  }
+
+ }
+
+ function clearState(){
+
+  ready=false;
+  manual=false;
+  stable=0;
+  last=null;
+  lastGood=0;
+
+ }
+
+ function closeGuide(hide=true){
+
+  request++;
+  scanning=false;
+
+  clearState();
+
+  const old=session;
+
+  session=null;
+
+  if(old){
+
+   old.cancelled=true;
+
+   closing=Promise.resolve(old.pending)
+   .catch(()=>{})
+   .then(()=>{
+
+    try{return old.mesh.close()}catch{}
+
+   }).catch(()=>{});
+
+  }
+
+  sampleCtx.clearRect(0,0,96,96);
+
+  if(hide){
+
+   overlay.hidden=true;
+   message.hidden=true;
+
+  }
+
+  return closing;
+
+ }
+
+ async function startGuide(){
+
+  if(!live()||scanning||capturing)return;
+
+  scanning=true;
+
+  const id=++request;
+
+  clearState();
+
+  if(!mount()){
+   scanning=false;
+   return;
+  }
+
+  display(bad(
+   "loading",
+   "جاري تهيئة التصوير الذكي..."
+  ));
+
+  try{
+
+   const available=await Promise.race([
+    closing.then(()=>true),
+    sleep(4500).then(()=>false)
+   ]);
+
+   if(id!==request||!live())return;
+
+   if(!available)
+    throw Error("Previous guide closing");
+
+   const Mesh=window.FaceMesh||
+   (typeof FaceMesh!=="undefined"?FaceMesh:null);
+
+   if(!Mesh)
+    throw Error("FaceMesh unavailable");
+
+   const mesh=new Mesh({
+
+    locateFile:file=>
+    "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/"+file
+
+   });
+
+   const rec={
+    mesh,
+    pending:null,
+    cancelled:false
+   };
+
+   session=rec;
+
+   mesh.setOptions({
+
+    maxNumFaces:1,
+    refineLandmarks:true,
+    minDetectionConfidence:.65,
+    minTrackingConfidence:.65
+
+   });
+
+   mesh.onResults(result=>{
+
+    if(id!==request||!live()||capturing)return;
+
+    const points=result.multiFaceLandmarks?.[0];
+
+    const q=quality(
+     points,
+     video.videoWidth,
+     video.videoHeight,
+     lightOK()
+    );
+
+    if(!q.ok){
+
+     stable=0;
+     last=null;
+     display(q);
+
+     return;
+
+    }
+
+    const delta=last?
+    Math.hypot(
+     q.mx-last.mx,
+     q.my-last.my
+    )/q.d:0;
+
+    const size=last?
+    Math.abs(q.d-last.d)/q.d:0;
+
+    stable=(delta>.055||size>.075)?
+    1:stable+1;
+
+    last=q;
+
+    if(stable<3){
+
+     display(bad(
+      "steady",
+      "ثبّت الرأس لحظة واحدة"
+     ));
+
+     return;
+
+    }
+
+    lastGood=Date.now();
+
+    display(q);
+
+   });
+
+   while(id===request&&live()&&!capturing){
+
+    if(video.readyState<2){
+
+     await sleep(150);
+
+     continue;
+
+    }
+
+    if(ready&&Date.now()-lastGood>1250){
+
+     stable=0;
+
+     display(bad(
+      "steady",
+      "ثبّت الرأس لحظة واحدة"
+     ));
+
+    }
+
+    rec.pending=mesh.send({
+     image:video
+    });
+
+    let timer;
+
+    try{
+
+     await Promise.race([
+
+      rec.pending,
+
+      new Promise((_,reject)=>{
+
+       timer=setTimeout(
+        ()=>reject(Error("Guide timeout")),
+        16000
+       );
+
+      })
+
+     ]);
+
+    }finally{
+
+     clearTimeout(timer);
+
+    }
+
+    rec.pending=null;
+
+    await sleep(180);
+
+   }
+
+  }catch(error){
+
+   if(id===request&&live()){
+
+    console.warn("Contact camera guide:",error);
+
+    closeGuide(false);
+
+    manual=true;
+
+    display(bad(
+     "manual",
+     "تعذر التحقق المباشر؛ ضع العينين داخل العلامتين ثم التقط الصورة"
+    ));
+
+   }
+
+  }finally{
+
+   if(id===request){
+    scanning=false;
+   }
+
+  }
+
+ }
+
+ function sync(){
+
+  if(capturing)return;
+
+  if(live()){
+
+   if(!scanning&&!manual)
+    startGuide();
+
+  }else if(scanning||session||manual||ready){
+
+   closeGuide();
+
+  }
+
+ }
+
+ C.startCamera=async function(...args){
+
+  await Promise.race([
+   closeGuide(),
+   sleep(1000)
+  ]);
+
+  const result=await originalStart.apply(this,args);
+
+  sync();
+
+  if(live()&&!ready&&!manual)
+   button.disabled=true;
+
+  return result;
+
+ };
+
+ C.capture=async function(...args){
+
+  if(capturing||!live())return;
+
+  if(!manual&&(!ready||Date.now()-lastGood>1250)){
+
+   display(bad(
+    "steady",
+    "ثبّت الوجه حتى يصبح الإطار أخضر"
+   ));
+
+   return;
+
+  }
+
+  const strict=!manual;
+
+  capturing=true;
+
+  button.disabled=true;
+
+  const stop=closeGuide(false);
+
+  message.textContent="ثبّت الوجه حتى انتهاء العد التنازلي";
+
+  message.dataset.ready="no";
+
+  draw();
+
+  let issue=null;
+
+  const saved=L.getEyes;
+
+  const check=function(points,w,h){
+
+   const result=saved.call(
+    this,points,w,h
+   );
+
+   if(!panel.hidden&&video.hidden){
+
+    if(L.getEyes===check)
+     L.getEyes=saved;
+
+    const q=quality(points,w,h);
+
+    if(strict&&!q.ok){
+
+     issue=q.message;
+
+     return [];
+
+    }
+
+   }
+
+   return result;
+
+  };
+
+  try{
+
+   const closed=await Promise.race([
+
+    stop.then(()=>true),
+
+    sleep(4500).then(()=>false)
+
+   ]);
+
+   if(!live())return;
+
+   if(!closed&&strict){
+
+    issue="انتظر قليلاً حتى تجهز الكاميرا، ثم أعد المحاولة";
+
+    return;
+
+   }
+
+   if(strict)
+    L.getEyes=check;
+
+   return await originalCapture.apply(this,args);
+
+  }finally{
+
+   if(L.getEyes===check)
+    L.getEyes=saved;
+
+   capturing=false;
+
+   if(issue&&$("contactStatus"))
+    $("contactStatus").textContent=issue;
+
+   if(live())
+    sync();
+
+   else
+    closeGuide();
+
+  }
+
+ };
+
+ const observer=new MutationObserver(sync);
+
+ for(const node of [
+  root,
+  panel,
+  video
+ ]){
+
+  observer.observe(node,{
+
+   attributes:true,
+
+   attributeFilter:["hidden"]
+
+  });
+
+ }
+
+ consent.addEventListener("change",sync);
+
+ video.addEventListener("playing",sync);
+
+ video.addEventListener("loadedmetadata",draw);
+
+ window.addEventListener("resize",draw);
+
+ window.addEventListener("pagehide",()=>closeGuide());
+
+ document.addEventListener("visibilitychange",sync);
+
+ sync();
+
+ console.info(
+  "BLUE FRAME V70 | contact camera guide ready"
+ );
+
+ return true;
+
+}
+
+function init(){
+
+ if(boot())return;
+
+ let n=0;
+
+ const t=setInterval(()=>{
+
+  if(boot()||++n>=20)
+   clearInterval(t);
+
+ },250);
+
+}
+
+if(document.readyState==="loading"){
+
+ document.addEventListener(
+  "DOMContentLoaded",
+  init,
+  {once:true}
+ );
+
+}else{
+
+ init();
+
+}
+
+})();
