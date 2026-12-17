@@ -196,11 +196,11 @@ const FrameLibrary = (() => {
   }
 
   function getLensColors(group,type) {
-    const preferred=group==='women'?['black','brownGradient','grayGradient','pinkGradient','roseBrown']:['black','brown','gray','green','blueGray'];
-    return [...lensColors].sort((a,b)=>{
-      const rank=x=>preferred.includes(x.id)?preferred.indexOf(x.id):preferred.length+lensColors.indexOf(x);
-      return rank(a)-rank(b);
-    });
+    // Commercial core based on mainstream eyewear colorways; not a live inventory claim.
+    const preferred=group==='women'
+      ? ['black','grayGradient','brownGradient','brown','gray','green']
+      : ['black','gray','brown','green','grayGradient','brownGradient'];
+    return preferred.map(id=>lensColors.find(c=>c.id===id)).filter(Boolean);
   }
 
   // Each entry is a separately defined model.
@@ -940,12 +940,26 @@ const FrameLibrary = (() => {
     if(!m.polygons?.length || !o.lens || o.lens==='clear')return;
     const key=o.lensColor||(o.lens==='gradient'?'blackGradient':o.lens==='sun'?'black':o.lens);
     const lc=lensColors.find(v=>v.id===key)||lensColors[0];
+    // Soft optical density and a faint neutral reflection instead of a flat opaque fill.
     const g=ctx.createLinearGradient(0,0,0,h);
-    g.addColorStop(0,rgba(lc.value,.88));
-    g.addColorStop(.38,rgba(lc.value,lc.gradient?.76:.82));
-    g.addColorStop(1,rgba(lc.value,lc.gradient?.22:.79));
+    g.addColorStop(0,rgba(lc.value,.93));
+    g.addColorStop(.25,rgba(lc.value,lc.gradient?.84:.91));
+    g.addColorStop(.53,rgba(lc.value,lc.gradient?.55:.86));
+    g.addColorStop(1,rgba(lc.value,lc.gradient?.16:.81));
     tracePhotoLenses(ctx,m,w,h);
     ctx.fillStyle=g;ctx.fill();
+    ctx.save();ctx.clip();
+    const sheen=ctx.createLinearGradient(0,0,w*.52,h*.92);
+    sheen.addColorStop(0,'rgba(240,249,255,.10)');
+    sheen.addColorStop(.30,'rgba(240,249,255,.035)');
+    sheen.addColorStop(.5,'rgba(240,249,255,.008)');
+    sheen.addColorStop(1,'rgba(240,249,255,0)');
+    ctx.fillStyle=sheen;ctx.fillRect(0,0,w,h);ctx.restore();
+    if(m.frameType==='rimless'){
+      tracePhotoLenses(ctx,m,w,h);
+      ctx.lineWidth=Math.max(.42,w*.0015);
+      ctx.strokeStyle='rgba(205,220,236,.26)';ctx.stroke();
+    }
   }
   function drawPhotoFrame(ctx,o){
     const m=templateFor(o);
@@ -1549,7 +1563,7 @@ const FrameLibrary = (() => {
     supportsPhoto,
     photoCount:photoData.models.length,
     photoFamilyCount:Object.keys(photoTemplates).length,
-    version:"4.0",
+    version:"5.0",
     draw
   };
 
