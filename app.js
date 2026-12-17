@@ -33,6 +33,7 @@ const Advisor = (() => {
     selection:null,
     ready:false,
     recommendationsOpen:false,
+    moreColors:false,
     x:0,
     y:0,
     angle:0,
@@ -208,7 +209,12 @@ const Advisor = (() => {
 
       title.textContent = category.name + (state.group==='men'?' رجالية':state.group==='women'?' نسائية':' للأطفال');
 
-      b.append(title);
+      const img=document.createElement('img');
+      img.className='bf5-category-photo';
+      img.alt='';
+      const file=category.id==='sun'?(state.group==='women'?'bf-sun-04':'bf-sun-01'):(state.group==='women'?'bf-opt-04':state.group==='girls'?'bf-kid-02':state.group==='boys'?'bf-kid-01':'bf-opt-01');
+      img.src='assets/frames/'+file+'.png';
+      b.append(img,title);
 
       b.onclick = ()=>chooseCategory(category.id);
 
@@ -639,8 +645,11 @@ const Advisor = (() => {
     return FrameLibrary.getColors(type,state.group,state.category).map(c=>({...c,colorId:c.value}));
   }
 
-  function lensPalette(){
-    return FrameLibrary.getLensColors(state.group,state.frameType);
+  function lensPalette(design=state.design){
+    const type=design?getFrameType(design):state.frameType;
+    const colors=FrameLibrary.getLensColors(state.group,type);
+    // Sport uses its existing photographed blue-gray tint; avoid falsely recoloring an opaque asset.
+    return design?.shape==='sport' ? FrameLibrary.lensColors.filter(c=>c.id==='blueGray') : colors;
   }
 
   function availableDesigns(type='',variants=false){
@@ -653,7 +662,7 @@ const Advisor = (() => {
 
     const d = {...model};
 
-    const colors = palette(getFrameType(d));
+    const colors = d.shape==='sport' ? palette(getFrameType(d)).filter(c=>c.value.toLowerCase()==='#151515') : palette(getFrameType(d));
 
     const color =
 
@@ -669,7 +678,7 @@ const Advisor = (() => {
 
       state.category==='sun'?'sun':'clear';
 
-    const lenses = lensPalette();
+    const lenses = lensPalette(d);
 
     if(!lenses.some(c=>c.id===d.lensColor)){
 
@@ -757,17 +766,25 @@ const Advisor = (() => {
     container.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;';
     const models=availableDesigns();
     const preferred=preferredShapes().filter(shape=>models.some(d=>d.shape===shape));
-    const ordered=[...models.filter(d=>preferred.includes(d.shape)),...models.filter(d=>!preferred.includes(d.shape))];
-    const add=models=>models.forEach(d=>{
-      const model=prepareDesign(d);
-      container.append(makeCard(model,shapeName(d.shape)+' · '+types[getFrameType(d)],()=>selectDesign(model)));
+    const ranked=[...models].sort((a,b)=>{
+      const rank=d=>{const n=preferred.indexOf(d.shape);return n<0?98:n;};
+      return rank(a)-rank(b);
     });
-    add(ordered.slice(0,8));
-    if(ordered.length>8){
-      const more=optionButton('عرض جميع الأشكال',()=>{more.remove();add(ordered.slice(8));});
-      more.style.gridColumn='1/-1';container.append(more);
+    const seen=new Set(), featured=[];
+    for(const d of ranked){if(!seen.has(d.shape)){featured.push(d);seen.add(d.shape);}if(featured.length===6)break;}
+    const rest=ranked.filter(d=>!featured.includes(d));
+    const add=items=>items.forEach(d=>{
+      const model=prepareDesign(d);
+      const card=makeCard(model,shapeName(d.shape)+' · '+types[getFrameType(d)],()=>selectDesign(model));
+      if(featured.includes(d)&&preferred.includes(d.shape))card.classList.add('bf5-recommended');
+      container.append(card);
+    });
+    add(featured);
+    if(rest.length){
+      const more=optionButton('استكشف جميع التصاميم',()=>{more.remove();add(rest);});
+      more.classList.add('bf5-more');more.style.gridColumn='1/-1';container.append(more);
     }
-    text('frameCount',preferred.length?'الأشكال المقترحة حسب ملامح الوجه':'تشكيلة الإطارات المتاحة');
+    text('frameCount',preferred.length?'مختارات تناسب ملامحك':'اكتشف التشكيلة');
   }
 
   function showRecommendations(){
@@ -792,10 +809,11 @@ const Advisor = (() => {
 
   }
 
-  function selectDesign(model){
+  function selectDesign(model,{stay=false}={}){
 
     if(analyzing || !state.ready) return;
 
+    if(!stay)state.moreColors=false;
     state.design = prepareDesign(model);
     const selected=state.design;
     FrameLibrary.imageReady(selected).then(photo=>{if(photo&&state.design===selected&&state.ready)draw();});
@@ -806,7 +824,7 @@ const Advisor = (() => {
 
     state.recommendationsOpen = false;
 
-    closeOptions();
+    if(!stay)closeOptions();
 
     updateControls();
 
@@ -820,7 +838,7 @@ const Advisor = (() => {
 
     );
 
-    showPhoto();
+    if(!stay)showPhoto();
 
   }
 
@@ -940,268 +958,89 @@ const Advisor = (() => {
 
   }
 
-  function openColorMenu(){
+  function makeSwatch(color,selected,action){
+    const b=document.createElement('button');
+    b.type='button';b.className='bf5-swatch';
+    b.setAttribute('aria-pressed',String(selected));
+    b.title=color.name;
+    const chip=document.createElement('span');chip.className='bf5-chip';
+    const value=color.value;
+    chip.style.background=color.gradient?'linear-gradient(180deg,'+value+' 12%, '+value+' 35%, #f5f7fa 100%)':
+      color.name==='هافانا'?'radial-gradient(ellipse at 20% 30%,#bb7f39 0 15%,transparent 20%),radial-gradient(ellipse at 70% 70%,#ba7834 0 18%,transparent 24%),#42261c':value;
+    const label=document.createElement('span');label.className='bf5-swatch-name';label.textContent=color.name;
+    b.append(chip,label);
+    b.onclick=action;
+    return b;
+  }
 
-    if(!state.design) return;
-
-    const panel = $('v3Options');
-
-    if(!panel) return;
-
+  function renderPalettes(){
+    const panel=$('bf5Palettes');
+    if(!panel)return;
     panel.replaceChildren();
-
-    sectionTitle(panel,'ماذا تريد تغيير؟');
-
-    const frame = optionButton(
-
-      'لون الإطار',
-
-      ()=>openOptions('frameColor')
-
-    );
-
-    frame.style.gridColumn = '1/-1';
-
-    panel.append(frame);
-
-    if(state.category==='sun'){
-
-      const lens = optionButton(
-
-        'لون العدسة الشمسية',
-
-        ()=>openOptions('lensColor')
-
-      );
-
-      lens.style.gridColumn = '1/-1';
-
-      panel.append(lens);
-
+    const d=state.design;
+    if(!state.ready||!d)return;
+    const type=getFrameType(d);
+    const makeSection=(label,items,key,selection)=>{
+      const section=document.createElement('section');section.className='bf5-color-section';
+      const h=document.createElement('h3');h.textContent=label;
+      const current=document.createElement('span');current.className='bf5-current';current.textContent=items.find(c=>(key==='color'?c.value:c.id)===selection)?.name||'';
+      const head=document.createElement('div');head.className='bf5-color-heading';head.append(h,current);
+      const grid=document.createElement('div');grid.className='bf5-swatch-grid';
+      section.append(head,grid);
+      const apply=c=>selectDesign({...d,[key]:key==='color'?c.value:c.id},{stay:true});
+      items.forEach(c=>grid.append(makeSwatch(c,(key==='color'?c.value:c.id)===selection,()=>apply(c))));
+      panel.append(section);
+      return section;
+    };
+    const all=d.shape==='sport'?palette(type).filter(c=>c.value.toLowerCase()==='#151515'):palette(type);
+    const shortlist=all.slice(0,6);
+    const current=all.find(c=>c.value===d.color);
+    if(current&&!shortlist.some(c=>c.value===current.value))shortlist[shortlist.length-1]=current;
+    const frame=makeSection('لون الإطار',state.moreColors?all:shortlist,'color',d.color);
+    if(all.length>shortlist.length){
+      const more=document.createElement('button');more.type='button';more.className='bf5-expand-colors';more.textContent=state.moreColors?'عرض الألوان الأساسية':'المزيد من ألوان الإطار';
+      more.setAttribute('aria-expanded',String(state.moreColors));
+      more.onclick=()=>{state.moreColors=!state.moreColors;renderPalettes();};
+      frame.append(more);
     }
-
-    appendCancel(panel);
-
-    showOptionsPanel();
-
+    if(state.category==='sun'){
+      const lenses=lensPalette(d);
+      if(lenses.length)makeSection('لون العدسة الشمسية',lenses,'lensColor',d.lensColor);
+    }
   }
 
   function openOptions(kind){
-
-    if(!state.design || !state.ready) return;
-
-    if(kind==='color'){
-
-      if(state.category==='sun'){
-
-        openColorMenu();
-
-      }else{
-
-        openOptions('frameColor');
-
-      }
-
+    if(!state.design || !state.ready)return;
+    if(['color','frameColor','lensColor'].includes(kind)){
+      closeOptions();
+      $('bf5Palettes')?.scrollIntoView({behavior:'smooth',block:'nearest'});
       return;
-
     }
-
-    const panel = $('v3Options');
-
-    if(!panel) return;
-
+    const panel=$('v3Options');if(!panel)return;
     panel.replaceChildren();
-
-    const previous = state.design;
-
-    const type = getFrameType(previous);
-
-    if(kind==='frameColor'){
-
-      sectionTitle(panel,'اختر لون الإطار');
-
-      palette(type).forEach(color=>{
-
-        const model = prepareDesign({
-
-          ...previous,
-
-          color:color.value,
-
-          colorName:color.name
-
-        });
-
-        const card = makeCard(
-
-          model,
-
-          color.name,
-
-          ()=>selectDesign(model)
-
-        );
-
-        if(previous.color===color.value){
-
-          card.style.border = '2px solid #164BC5';
-
-        }
-
-        panel.append(card);
-
-      });
-
-    }else if(kind==='lensColor'){
-
-      if(state.category!=='sun') return;
-
-      sectionTitle(panel,'اختر لون العدسة الشمسية');
-
-      lensPalette().forEach(color=>{
-
-        const model = prepareDesign({
-
-          ...previous,
-
-          lensColor:color.id
-
-        });
-
-        const card = makeCard(
-
-          model,
-
-          color.name,
-
-          ()=>selectDesign(model)
-
-        );
-
-        if(previous.lensColor===color.id){
-
-          card.style.border = '2px solid #164BC5';
-
-        }
-
-        panel.append(card);
-
-      });
-
-    }else if(kind==='model'){
+    const previous=state.design,type=getFrameType(previous);
+    let models=[],label='';
+    if(kind==='model'){
       sectionTitle(panel,'اختر الموديل');
-      availableDesigns(type,true).filter(d=>d.shape===previous.shape).forEach(d=>{
-        const model=prepareDesign({...d,color:previous.color,lensColor:previous.lensColor});
-        const card=makeCard(model,d.name,()=>selectDesign(model));
-        if(previous.id===d.id)card.style.border='2px solid #164BC5';
-        panel.append(card);
-      });
-    }else if(kind==='shape' || kind==='type'){
-
-      sectionTitle(
-
-        panel,
-
-        kind==='shape'
-
-          ? 'اختر شكل النظارة'
-
-          : 'اختر نوع الإطار'
-
-      );
-
-      const models = availableDesigns(
-
-        ''
-
-      ).filter(d=>
-
-        kind==='shape' ||
-
-        d.shape===previous.shape
-
-      );
-
-      models.forEach(d=>{
-
-        const model = prepareDesign({
-
-          ...d,
-
-          color:previous.color,
-
-          colorName:previous.colorName,
-
-          lensColor:previous.lensColor
-
-        });
-
-        const card = makeCard(
-
-          model,
-
-          kind==='shape'
-
-            ? shapeName(model.shape)+' · '+types[getFrameType(model)]
-
-            : types[getFrameType(model)],
-
-          ()=>selectDesign(model)
-
-        );
-
-        if(
-
-          kind==='shape'
-
-            ? model.shape===previous.shape
-
-            : getFrameType(model)===type
-
-        ){
-
-          card.style.border = '2px solid #164BC5';
-
-        }
-
-        panel.append(card);
-
-      });
-
+      models=availableDesigns(type,true).filter(d=>d.shape===previous.shape);
+    }else if(kind==='type'){
+      sectionTitle(panel,'اختر خامة الإطار');
+      models=availableDesigns().filter(d=>d.shape===previous.shape);
+    }else if(kind==='shape'){
+      sectionTitle(panel,'اختر شكل النظارة');
+      const sorted=[...availableDesigns(type),...availableDesigns()];
+      const seen=new Set();
+      models=sorted.filter(d=>{if(seen.has(d.shape))return false;seen.add(d.shape);return true;});
     }
-
-    if(panel.children.length<=1){
-
-      sectionTitle(panel,'لا توجد خيارات إضافية');
-
-    }
-
-    if(
-
-      state.category==='sun' &&
-
-      ['frameColor','lensColor'].includes(kind)
-
-    ){
-
-      const backColor = optionButton(
-
-        'رجوع إلى خيارات اللون',
-
-        openColorMenu
-
-      );
-
-      backColor.style.gridColumn = '1/-1';
-
-      panel.append(backColor);
-
-    }
-
-    appendCancel(panel);
-
-    showOptionsPanel();
-
+    models.forEach(d=>{
+      const model=prepareDesign({...d,color:previous.color,lensColor:previous.lensColor});
+      label=kind==='type'?types[getFrameType(model)]:kind==='model'?d.name:shapeName(d.shape);
+      const card=makeCard(model,label,()=>selectDesign(model));
+      if(kind==='type'?getFrameType(model)===type:kind==='model'?d.id===previous.id:d.shape===previous.shape)card.classList.add('bf5-active-card');
+      panel.append(card);
+    });
+    if(!models.length)sectionTitle(panel,'لا توجد خيارات إضافية');
+    appendCancel(panel);showOptionsPanel();
   }
 
   function customize(key,value){
@@ -1406,6 +1245,7 @@ const Advisor = (() => {
       visible('v3SelectedLens',false);
 
     }
+    renderPalettes();
 
   }
 
@@ -1579,64 +1419,37 @@ const Advisor = (() => {
 
     };
 
-    const container = $('selection');
-
+    const container=$('selection');
     if(container){
-
       container.replaceChildren();
-
-      const img = document.createElement('img');
-
-      img.src = FrameLibrary.createPreview(d);
+      const brand=document.createElement('div');brand.className='bf5-brand';brand.textContent='THE BLUE FRAME';
+      const headline=document.createElement('h2');headline.className='bf5-summary-title';headline.textContent='اختيار يليق بأناقتك';
+      const product=document.createElement('div');product.className='bf5-summary-product';
+      const img=document.createElement('img');img.alt='النظارة المختارة';img.src=FrameLibrary.createPreview(d);
       FrameLibrary.imageReady(d).then(photo=>{if(photo&&img.isConnected)img.src=FrameLibrary.createPreview(d);});
-
-      img.alt = 'النظارة المختارة';
-
-      img.style.cssText =
-
-        'width:100%;max-width:380px;'+
-
-        'display:block;margin:0 auto 16px';
-
-      container.append(img);
-
-      const rows = [
-
+      product.append(img);
+      const name=document.createElement('h3');name.className='bf5-summary-name';name.textContent=d.name;
+      const spec=document.createElement('div');spec.className='bf5-summary-spec';
+      const rows=[
         ['الفئة',state.selection.groupName],
-
         ['نوع النظارة',state.selection.categoryName],
-
-        ['نوع الإطار',types[type]],
-
+        ['خامة الإطار',types[type]],
         ['الشكل',shapeName(d.shape)],
-        ['الموديل',d.name],
-
         ['لون الإطار',d.colorName],
-
         ['لون العدسة',state.selection.lensColorName]
-
       ];
-
       rows.forEach(([label,value])=>{
-
-        const p = document.createElement('p');
-
-        const strong = document.createElement('strong');
-
-        strong.textContent = label+': ';
-
-        p.append(
-
-          strong,
-
-          document.createTextNode(value||'')
-
-        );
-
-        container.append(p);
-
+        const cell=document.createElement('div');
+        const sub=document.createElement('span');sub.textContent=label;
+        const val=document.createElement('strong');val.textContent=value||'';
+        cell.append(sub,val);spec.append(cell);
       });
-
+      const instruction=document.createElement('div');instruction.className='bf5-summary-instruction';
+      const icon=document.createElement('span');icon.className='bf5-camera-icon';icon.setAttribute('aria-hidden','true');
+      const copy=document.createElement('strong');copy.textContent='صوّر اختيارك بجوالك واعرضه على البائع.';
+      instruction.append(icon,copy);
+      const note=document.createElement('small');note.className='bf5-summary-note';note.textContent='يؤكد البائع توفر التصميم والمقاس الفعلي.';
+      container.append(brand,headline,product,name,spec,instruction,note);
     }
 
     clearPhoto();
@@ -1649,7 +1462,7 @@ const Advisor = (() => {
 
       'summaryStatus',
 
-      'تم اختيار النظارة. يمكنك عرض هذا الملخص على البائع.'
+      'صوّر اختيارك بجوالك واعرضه على البائع.'
 
     );
 
@@ -1669,7 +1482,8 @@ const Advisor = (() => {
 
       selection:null,
 
-      recommendationsOpen:false
+      recommendationsOpen:false,
+      moreColors:false
 
     });
 
@@ -1772,6 +1586,7 @@ const Advisor = (() => {
       ready:false,
 
       recommendationsOpen:false,
+      moreColors:false,
 
       x:0,
 
@@ -1912,124 +1727,32 @@ const Advisor = (() => {
   }
 
   function installV3(){
-
-    const parent = $('customizationPanel');
-
-    if(!parent || $('v3Options')) return;
-
-    Array.from(parent.children).forEach(el=>{
-
-      el.hidden = true;
-
-      el.style.display = 'none';
-
+    const parent=$('customizationPanel');
+    if(!parent||$('v3Options'))return;
+    Array.from(parent.children).forEach(el=>{el.hidden=true;el.style.display='none';});
+    const head=document.createElement('h2');head.className='bf5-custom-title';head.textContent='نسّق نظارتك';
+    const row=document.createElement('div');row.className='bf5-choice-row';
+    [['shape','الشكل'],['type','الخامة'],['model','الموديل']].forEach(([kind,label])=>{
+      const b=optionButton(label,()=>openOptions(kind));
+      b.classList.add('bf5-choice-button');row.append(b);
     });
-
-    const details = document.createElement('div');
-
-    details.style.cssText =
-
-      'display:flex;flex-wrap:wrap;'+
-
-      'justify-content:center;gap:8px;'+
-
-      'font-size:13px;color:#52677F;'+
-
-      'margin:8px 0;';
-
-    const frameLabel = document.createElement('span');
-
-    frameLabel.id = 'v3SelectedColor';
-
-    const lensLabel = document.createElement('span');
-
-    lensLabel.id = 'v3SelectedLens';
-
-    details.append(frameLabel,lensLabel);
-
-    const row = document.createElement('div');
-
-    row.style.cssText =
-
-      'display:grid;'+
-
-      'grid-template-columns:repeat(2,minmax(0,1fr));'+
-
-      'gap:8px;margin:10px 0';
-
-    const buttons = [
-
-      ['color','تغيير اللون'],
-
-      ['shape','تغيير الشكل'],
-
-      ['type','تغيير نوع الإطار'],
-      ['model','تغيير الموديل']
-
-    ];
-
-    buttons.forEach(([kind,label])=>{
-
-      const b = document.createElement('button');
-
-      b.type = 'button';
-
-      b.className = 'btn secondary';
-
-      b.textContent = label;
-
-      b.style.cssText =
-
-        'font-size:13px;min-width:0;'+
-
-        'padding:10px 4px;border-radius:10px;'+
-
-        'border:1px solid #164BC5;'+
-
-        'background:#fff;color:#164BC5;';
-
-      b.onclick = ()=>openOptions(kind);
-
-      row.append(b);
-
-    });
-
-    const options = document.createElement('div');
-
-    options.id = 'v3Options';
-
-    options.style.cssText =
-
-      'display:grid;'+
-
-      'grid-template-columns:repeat(2,minmax(0,1fr));'+
-
-      'gap:10px;margin-top:10px;'+
-
-      'padding:10px;'+
-
-      'border-radius:14px;'+
-
-      'background:#F5F8FC;';
-
-    parent.append(details,row,options);
-
+    const palettes=document.createElement('div');palettes.id='bf5Palettes';
+    const options=document.createElement('div');options.id='v3Options';
+    options.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px;padding:10px;border-radius:14px;background:#eef5ff';
+    parent.append(head,row,options,palettes);
     closeOptions();
-
-    const oldTypes = document.querySelector(
-
-      '#recommendationsPanel .frame-type-grid'
-
-    );
-
-    if(oldTypes){
-
-      oldTypes.hidden = true;
-
-      oldTypes.style.display = 'none';
-
+    const oldTypes=document.querySelector('#recommendationsPanel .frame-type-grid');
+    if(oldTypes){oldTypes.hidden=true;oldTypes.style.display='none';}
+    const recIntro=document.querySelector('#recommendationsPanel > p');
+    if(recIntro)recIntro.hidden=true;
+    const approve=$('approveSelectionButton');if(approve)approve.textContent='اعتماد اختياري';
+    // The product-only receipt replaces the redundant next-step panel on glasses only.
+    const summary=$('screen-summary');
+    if(summary){
+      const heading=summary.querySelector(':scope > h1');if(heading)heading.hidden=true;
+      const intro=summary.querySelector(':scope > p');if(intro)intro.hidden=true;
+      const next=$('summaryStatus')?.closest('.panel');if(next)next.hidden=true;
     }
-
   }
 
   function init(){
@@ -2041,14 +1764,63 @@ const Advisor = (() => {
     const privacy=document.querySelector('#screen-summary .privacy-panel');if(privacy)privacy.style.display='none';
     const style=document.createElement('style');
     style.textContent=`
+      #screen-category #categoryList .category-card{background:linear-gradient(150deg,#fff,#eaf3ff);border:1px solid #d3e1f7;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;box-shadow:0 5px 14px #153e7212}
+      #screen-category #categoryList .bf5-category-photo{display:block;width:100%;max-width:180px;height:54px;object-fit:contain}
+      #screen-category #categoryList .category-card strong{line-height:1.45;font-size:clamp(12px,2.8vw,18px)!important}
+      #screen-tryon{--bf-navy:#09264b;--bf-blue:#164bc5;--bf-light:#e8f1ff}
+      #screen-tryon .analysis-panel{background:linear-gradient(135deg,#eff6ff,#fff);border:1px solid #dce8f7;padding:10px 12px;margin:8px 0}
+      #screen-tryon .analysis-panel #faceResult{font-size:17px;margin:4px 0}
+      #screen-tryon .analysis-panel p{font-size:12px;margin:3px 0}
+      #screen-tryon .stage{background:#0a2344!important;border-radius:20px!important;padding:6px!important;box-shadow:0 8px 26px #09264b22;overflow:hidden}
+      #screen-tryon #photo{margin:0 auto!important;max-height:56dvh;max-width:100%;width:auto!important;height:auto!important;object-fit:contain;border-radius:14px}
+      #screen-tryon #v33Fit{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px!important;margin:7px 0 0!important}
+      #screen-tryon #v33Fit button{min-width:0!important;min-height:40px!important;width:100%!important;padding:6px 2px!important;font-size:13px!important;background:#f1f6ff!important;color:#123b83!important;border:1px solid #b7cbea!important;margin:0!important}
+      #screen-tryon .position-controls{grid-template-columns:repeat(4,42px);grid-template-rows:42px;gap:5px;margin:5px auto}
+      #screen-tryon .position-controls button:nth-child(1){grid-column:1;grid-row:1}
+      #screen-tryon .position-controls button:nth-child(2){grid-column:2;grid-row:1}
+      #screen-tryon .position-controls button:nth-child(3){grid-column:3;grid-row:1}
+      #screen-tryon .position-controls button:nth-child(4){grid-column:4;grid-row:1}
+      #screen-tryon #customizationPanel{border:1px solid #dbe6f7;background:#f8fbff!important;border-radius:20px;padding:12px!important;margin:10px auto;max-width:560px}
+      #screen-tryon .bf5-custom-title{font-size:19px!important;color:#09264b!important;margin:0 0 8px!important;text-align:right}
+      #screen-tryon .bf5-choice-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+      #screen-tryon .bf5-choice-button{min-height:40px!important;margin:0!important;padding:8px 3px!important;background:#e9f2ff!important;border-color:#c7d8f4!important}
+      #screen-tryon .bf5-color-section{padding:10px 0;border-top:1px solid #dce7f6}
+      #screen-tryon .bf5-color-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px}
+      #screen-tryon .bf5-color-heading h3{font-size:14px;margin:0;color:#09264b}
+      #screen-tryon .bf5-current{font-size:12px;color:#426080;font-weight:600}
+      #screen-tryon .bf5-swatch-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+      #screen-tryon .bf5-swatch{display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-width:0!important;min-height:58px!important;width:100%!important;padding:3px 0!important;margin:0!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#17365d!important;box-shadow:none!important}
+      #screen-tryon .bf5-chip{display:block;width:30px;height:30px;border-radius:50%;border:1px solid #183b6426;box-shadow:inset 0 1px 2px #ffffff44}
+      #screen-tryon .bf5-swatch[aria-pressed="true"]{background:#e1edff!important;border-color:#164bc5!important}
+      #screen-tryon .bf5-swatch[aria-pressed="true"] .bf5-chip{outline:2px solid #164bc5;outline-offset:2px}
+      #screen-tryon .bf5-swatch-name{font-size:10px!important;line-height:1.3;text-align:center;white-space:normal;overflow-wrap:anywhere}
+      #screen-tryon .bf5-expand-colors{background:transparent!important;color:#164bc5!important;border:0!important;font-weight:700;min-height:36px!important;padding:5px!important;margin:3px 0!important;box-shadow:none!important;font-size:12px!important;text-decoration:underline}
       #screen-tryon .frame-card{box-shadow:0 4px 18px #143d6710;transition:transform .15s,border-color .15s}
       #screen-tryon .frame-card:active{transform:scale(.98)}
       #screen-tryon .frame-card strong{color:#123963!important;font-weight:700}
+      #screen-tryon .bf5-recommended,#screen-tryon .bf5-active-card{border:2px solid #739ee6!important;background:linear-gradient(150deg,#fff,#f1f6ff)!important}
       #screen-tryon #v3Options{background:#eef5ff!important;border:1px solid #dce8f7}
-      #screen-summary #selection{border:1px solid #cbdff4;border-radius:22px;background:linear-gradient(150deg,#fff,#eef5ff);color:#153b62}
-      #screen-summary #selection p{border-bottom:1px solid #dce7f6;padding:8px 4px;margin:0}
-      #screen-summary #summaryStatus{color:#164b85;font-weight:700}
-    `;document.head.append(style);
+      #screen-tryon #approveSelectionButton{background:linear-gradient(110deg,#123a85,#0678ee)!important;color:white!important;box-shadow:0 6px 18px #1759bd33;font-size:17px!important}
+      #screen-summary{padding:clamp(8px,2vw,20px)!important}
+      #screen-summary #selection{background:linear-gradient(150deg,#081d40,#103b78 70%,#0a5289)!important;border:1px solid #3062a1;border-radius:24px;padding:18px 14px!important;box-shadow:0 10px 30px #11396c30;color:#fff!important;text-align:center;max-width:540px;margin:10px auto}
+      #screen-summary .bf5-brand{font-size:12px;font-weight:700;letter-spacing:3px;color:#a8dcff;margin:3px 0 10px;direction:ltr}
+      #screen-summary .bf5-summary-title{font-size:clamp(21px,5vw,29px)!important;color:#fff!important;margin:0 0 12px!important;line-height:1.35}
+      #screen-summary .bf5-summary-product{background:radial-gradient(ellipse at center,#fff 10%,#dceaff 100%);border-radius:16px;overflow:hidden;margin:0 auto 12px;padding:0 4px}
+      #screen-summary .bf5-summary-product img{display:block;width:100%;height:auto;aspect-ratio:12/7;object-fit:contain;margin:0}
+      #screen-summary .bf5-summary-name{color:#fff!important;font-size:19px;margin:8px 0 12px;font-weight:800}
+      #screen-summary .bf5-summary-spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:right}
+      #screen-summary .bf5-summary-spec div{background:#ffffff12;border:1px solid #ffffff20;border-radius:10px;padding:7px 9px;min-width:0}
+      #screen-summary .bf5-summary-spec span{display:block;font-size:11px;color:#b4d5fa;line-height:1.5}
+      #screen-summary .bf5-summary-spec strong{display:block;font-size:14px;color:white;line-height:1.45;overflow-wrap:anywhere}
+      #screen-summary .bf5-summary-instruction{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#0d3977;border-radius:14px;margin:14px 0 8px;padding:12px 9px;line-height:1.6;font-size:15px;text-align:right}
+      #screen-summary .bf5-camera-icon{display:block;width:25px;height:18px;border:2px solid #164bc5;border-radius:4px;position:relative;flex:none}
+      #screen-summary .bf5-camera-icon::before{content:'';position:absolute;width:7px;height:4px;top:-5px;left:4px;border-radius:2px 2px 0 0;background:#164bc5}
+      #screen-summary .bf5-camera-icon::after{content:'';position:absolute;left:6px;top:2px;width:9px;height:9px;border:2px solid #164bc5;border-radius:50%}
+      #screen-summary .bf5-summary-note{font-size:11px;line-height:1.5;color:#c9e1ff;display:block;margin:6px 0}
+      #screen-summary .navigation{max-width:540px;margin:12px auto 4px;gap:8px}
+      @media(max-width:440px){#screen-tryon #photo{max-height:43dvh}#screen-tryon .bf5-swatch-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}#screen-tryon .bf5-chip{width:26px;height:26px}#screen-tryon .bf5-swatch-name{font-size:9.5px!important}#screen-summary .bf5-summary-product img{aspect-ratio:12/6}}
+      @media(max-width:330px){#screen-tryon .bf5-swatch-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+`;document.head.append(style);
     const fit = document.createElement('div');
     fit.id = 'v33Fit';
     fit.style.cssText = 'display:flex;gap:8px;justify-content:center;margin:10px 0;';
