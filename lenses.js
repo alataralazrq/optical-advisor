@@ -3063,3 +3063,443 @@ if(typeof document.getElementById==="function"){
 
 if(calibrate||L.version==="6.7-C")L.version="6.8-C";
 })();
+// BLUE FRAME V6.9-C | Iris precision + blue receipt
+(()=>{
+"use strict";
+const L=window.LensLibrary;
+if(!L||L.version!=="6.8-C")return;
+const render=L.apply;
+const geometryCache=new WeakMap();
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const smooth=(a,b,x)=>{
+ const t=clamp((x-a)/(b-a));
+ return t*t*(3-2*t);
+};
+const defs=[
+ [468,[469,470,471,472]],
+ [473,[474,475,476,477]]
+];
+
+function inside(x,y,p){
+ let hit=false;
+ for(let i=0,j=p.length-1;i<p.length;j=i++){
+  const a=p[i],b=p[j];
+  if((a.y>y)!==(b.y>y)&&
+  x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)
+  hit=!hit;
+ }
+ return hit;
+}
+
+function dist(x,y,p){
+ let d=Infinity;
+ for(let i=0;i<p.length;i++){
+  const a=p[i],b=p[(i+1)%p.length];
+  const u=b.x-a.x,v=b.y-a.y;
+  const t=clamp(
+   ((x-a.x)*u+(y-a.y)*v)/(u*u+v*v||1)
+  );
+  d=Math.min(d,Math.hypot(x-a.x-u*t,y-a.y-v*t));
+ }
+ return d;
+}
+
+function measure(e,read){
+ const [a,b,c,d]=e.ring;
+ let ux=(a.x-c.x)/2,uy=(a.y-c.y)/2;
+ let vx=(b.x-d.x)/2,vy=(b.y-d.y)/2;
+
+ if(ux<0){ux=-ux;uy=-uy}
+ if(vy<0){vx=-vx;vy=-vy}
+
+ if(Math.abs(ux*vy-uy*vx)<e.radius*e.radius*.3){
+  ux=e.radius;
+  uy=0;
+  vx=0;
+  vy=e.radius;
+ }
+
+ const x=e.x*.8+e.ring.reduce((s,p)=>s+p.x,0)*.05;
+ const y=e.y*.8+e.ring.reduce((s,p)=>s+p.y,0)*.05;
+
+ const point=(u,v)=>[
+  x+ux*u+vx*v,
+  y+uy*u+vy*v
+ ];
+
+ const rays=[-.49,-.25,0,.25,.49].flatMap(t=>[
+  [Math.cos(t),Math.sin(t)],
+  [-Math.cos(t),Math.sin(t)]
+ ]);
+
+ function score(dx,dy,s){
+  let left=[],right=[];
+
+  for(const [u,v] of rays){
+   const p=point(dx+u*(s-.07),dy+v*(s-.07));
+   const q=point(dx+u*(s+.07),dy+v*(s+.07));
+
+   if(!inside(...p,e.lid)||
+      !inside(...q,e.lid)||
+      dist(...q,e.lid)<.5)continue;
+
+   const edge=clamp(read(...q)-read(...p),-20,100);
+   (u<0?left:right).push(edge);
+  }
+
+  if(left.length<2||right.length<2)return -Infinity;
+
+  const avg=a=>a.sort((x,y)=>y-x)
+  .slice(0,Math.max(2,Math.ceil(a.length*.75)))
+  .reduce((s,x,i,arr)=>s+x/arr.length,0);
+
+  const l=avg(left),r=avg(right);
+
+  if(Math.min(l,r)<8)return -Infinity;
+
+  return Math.min(l,r)*.65+
+  (l+r)*.175-
+  8*(Math.abs(dx)+Math.abs(dy))-
+  5*Math.abs(1-s);
+ }
+
+ let best={
+  dx:0,
+  dy:0,
+  s:.97,
+  value:score(0,0,.97)
+ };
+
+ for(let dx=-.24;dx<=.241;dx+=.06)
+ for(let dy=-.18;dy<=.181;dy+=.06)
+ for(let s=.68;s<=1.081;s+=.04){
+  const value=score(dx,dy,s);
+  if(value>best.value)best={dx,dy,s,value};
+ }
+
+ if(!Number.isFinite(best.value)||best.value<13){
+  best={dx:0,dy:0,s:.96};
+ }
+
+ const center=point(best.dx,best.dy);
+ const k=Math.min(1.015,best.s*.985);
+
+ ux*=k;
+ uy*=k;
+ vx*=k;
+ vy*=k;
+
+ return {
+  x:center[0],
+  y:center[1],
+  ux,uy,vx,vy,
+  det:ux*vy-uy*vx,
+  lid:e.lid,
+  R:e.radius*k,
+  originalX:e.x,
+  originalY:e.y,
+  originalR:e.radius
+ };
+}
+
+L.apply=function(canvas,original,landmarks,product,strength=.72){
+
+ if(!canvas||!original||canvas===original||!landmarks||!product){
+  return render.call(
+   L,canvas,original,landmarks,product,strength
+  );
+ }
+
+ const w=canvas.width,h=canvas.height;
+ const eyes=L.getEyes(landmarks,w,h);
+
+ if(eyes.length!==2)return false;
+
+ try{
+
+  const ctx=canvas.getContext("2d",{
+   willReadFrequently:true
+  });
+
+  ctx.clearRect(0,0,w,h);
+  ctx.drawImage(original,0,0,w,h);
+
+  const source=ctx.getImageData(0,0,w,h);
+  const sd=source.data;
+
+  function read(x,y){
+   x=clamp(x-.5,0,w-1);
+   y=clamp(y-.5,0,h-1);
+
+   const ix=Math.floor(x),iy=Math.floor(y);
+   const tx=x-ix,ty=y-iy;
+
+   const l=(a,b)=>{
+    const i=(b*w+a)*4;
+    return .2126*sd[i]+
+    .7152*sd[i+1]+
+    .0722*sd[i+2];
+   };
+
+   const X=Math.min(w-1,ix+1);
+   const Y=Math.min(h-1,iy+1);
+
+   return (1-ty)*
+   (l(ix,iy)*(1-tx)+l(X,iy)*tx)+
+   ty*(l(ix,Y)*(1-tx)+l(X,Y)*tx);
+  }
+
+  let cache=geometryCache.get(original);
+
+  if(!cache){
+   cache=new WeakMap();
+   geometryCache.set(original,cache);
+  }
+
+  let record=cache.get(landmarks);
+
+  if(!record||record.w!==w||record.h!==h){
+   record={
+    w,h,
+    fit:eyes.map(e=>measure(e,read))
+   };
+   cache.set(landmarks,record);
+  }
+
+  const fit=record.fit;
+  const marks=landmarks.map(p=>({...p}));
+
+  fit.forEach((g,i)=>{
+   const [id,ring]=defs[i];
+
+   const set=(j,x,y)=>{
+    marks[j]={
+     ...marks[j],
+     x:x/w,
+     y:y/h
+    };
+   };
+
+   set(id,g.x,g.y);
+
+   [
+    [g.ux,g.uy],
+    [g.vx,g.vy],
+    [-g.ux,-g.uy],
+    [-g.vx,-g.vy]
+   ].forEach(([x,y],j)=>{
+    set(ring[j],g.x+x,g.y+y);
+   });
+  });
+
+  const ok=render.call(
+   L,canvas,original,marks,product,strength
+  );
+
+  if(!ok)return false;
+
+  const out=ctx.getImageData(0,0,w,h);
+  const d=out.data;
+
+  for(const e of fit){
+
+   const rx=Math.abs(e.ux)+Math.abs(e.vx);
+   const ry=Math.abs(e.uy)+Math.abs(e.vy);
+
+   e.box=[
+    Math.max(0,Math.floor(e.x-rx-2)),
+    Math.max(0,Math.floor(e.y-ry-2)),
+    Math.min(w,Math.ceil(e.x+rx+2)),
+    Math.min(h,Math.ceil(e.y+ry+2))
+   ];
+  }
+
+  for(let y=0;y<h;y++)
+  for(let x=0;x<w;x++){
+
+   const i=(y*w+x)*4;
+
+   if(d[i]===sd[i]&&
+      d[i+1]===sd[i+1]&&
+      d[i+2]===sd[i+2])continue;
+
+   let alpha=0;
+
+   for(const e of fit){
+
+    const [x0,y0,x1,y1]=e.box;
+
+    if(x<x0||x>=x1||y<y0||y>=y1)continue;
+
+    const X=x+.5,Y=y+.5;
+    const dx=X-e.x,dy=Y-e.y;
+
+    const u=(dx*e.vy-dy*e.vx)/e.det;
+    const v=(dy*e.ux-dx*e.uy)/e.det;
+
+    const r=Math.hypot(u,v);
+
+    if(r>=1||!inside(X,Y,e.lid))continue;
+
+    const edge=dist(X,Y,e.lid);
+
+    const lid=smooth(
+     .18,
+     Math.max(.65,e.R*.045),
+     edge
+    );
+
+    const originalCore=Math.hypot(
+     X-e.originalX,
+     Y-e.originalY
+    )/e.originalR;
+
+    const pupil=smooth(.25,.37,originalCore);
+
+    alpha=Math.max(
+     alpha,
+     (1-smooth(.91,1,r))*lid*pupil
+    );
+   }
+
+   for(let c=0;c<3;c++){
+    d[i+c]=Math.round(
+     sd[i+c]+(d[i+c]-sd[i+c])*alpha
+    );
+   }
+  }
+
+  ctx.putImageData(out,0,0);
+
+  return true;
+
+ }catch(error){
+
+  console.warn("BLUE FRAME iris precision:",error);
+  return false;
+
+ }
+};
+
+// BLUE FRAME FINAL RECEIPT
+
+function receiptStyle(){
+
+ if(document.getElementById("bf69-receipt-style"))return;
+
+ const st=document.createElement("style");
+ st.id="bf69-receipt-style";
+
+ st.textContent=`
+
+ #contactFinish{
+ --bf-blue:#123b83;
+ --bf-ink:#172b4d;
+ color:#172b4d!important;
+ background:#f4f7fd!important;
+ }
+
+ #contactFinish .b53-receipt{
+ background:#fff!important;
+ border:1px solid #c9d9f4!important;
+ box-shadow:0 10px 30px #123b831a!important;
+ }
+
+ #contactFinish .b53-receipt-header{
+ background:linear-gradient(
+ 120deg,#123b83,#164bc5
+ )!important;
+ color:#fff!important;
+ }
+
+ #contactFinish .b53-receipt-header strong,
+ #contactFinish .b53-receipt-header small{
+ color:#fff!important;
+ }
+
+ #contactFinish .b53-receipt-name,
+ #contactFinish h2,
+ #contactFinish h3{
+ color:#123b83!important;
+ font-weight:800!important;
+ }
+
+ #contactFinish .b53-receipt-brand,
+ #contactFinish .b53-detail,
+ #contactFinish .b53-detail strong{
+ color:#172b4d!important;
+ }
+
+ #contactFinish .b53-detail{
+ border-color:#dce5f5!important;
+ font-size:15px!important;
+ }
+
+ #contactFinish .b53-receipt-instruction{
+ background:#eaf1ff!important;
+ color:#123b83!important;
+ font-weight:800!important;
+ }
+
+ #contactFinish .b53-stock-note{
+ color:#324865!important;
+ }
+
+ #contactFinish button{
+ background:#123b83!important;
+ color:#fff!important;
+ border-color:#123b83!important;
+ font-weight:800!important;
+ }
+
+ #contactFinish button[onclick*="ContactAdvisor.home"],
+ #contactFinish button.p52-primary{
+
+ background:linear-gradient(
+ 120deg,#123b83,#164bc5
+ )!important;
+
+ color:#fff!important;
+ border-color:#123b83!important;
+ font-weight:800!important;
+ font-size:17px!important;
+ box-shadow:0 5px 15px #123b8325!important;
+
+ }
+
+ #contactFinish .p52-final,
+ #contactFinish #contactSummary{
+ background:#fff!important;
+ color:#172b4d!important;
+ border-color:#cad9f2!important;
+ }
+
+ `;
+
+ document.head.append(st);
+}
+
+if(typeof document!=="undefined"&&document.getElementById){
+
+ if(document.readyState==="loading"){
+
+  document.addEventListener(
+   "DOMContentLoaded",
+   receiptStyle,
+   {once:true}
+  );
+
+ }else{
+
+  receiptStyle();
+
+ }
+}
+
+L.version="6.9-C";
+
+console.info(
+ "BLUE FRAME V6.9-C | iris precision + blue receipt"
+);
+
+})();
