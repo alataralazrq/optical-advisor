@@ -36,7 +36,9 @@ const Advisor = (() => {
     x:0,
     y:0,
     angle:0,
-    baseWidth:200
+      eyeDistance:0,
+    fitWidth:200,
+      baseWidth:200
   };
 
   const original = document.createElement('canvas');
@@ -195,7 +197,7 @@ const Advisor = (() => {
       'اختر نوع النظارة التي ترغب في تجربتها'
     );
 
-    categories.forEach(category=>{
+    categories.filter(c=>!['boys','girls'].includes(state.group)||c.id==='optical').forEach(category=>{
 
       const b = document.createElement('button');
 
@@ -204,7 +206,7 @@ const Advisor = (() => {
 
       const title = document.createElement('strong');
 
-      title.textContent = category.name;
+      title.textContent = category.name + (state.group==='men'?' رجالية':state.group==='women'?' نسائية':' للأطفال');
 
       b.append(title);
 
@@ -217,7 +219,7 @@ const Advisor = (() => {
 
   function chooseCategory(category){
 
-    if(!categories.some(c=>c.id===category)){
+    if(!categories.some(c=>c.id===category)||(['boys','girls'].includes(state.group)&&category==='sun')){
       return;
     }
 
@@ -379,6 +381,8 @@ const Advisor = (() => {
         x:original.width*.5,
         y:original.height*.42,
         angle:0,
+      eyeDistance:0,
+        fitWidth:original.width*.48,
         baseWidth:original.width*.48
 
       });
@@ -564,7 +568,13 @@ const Advisor = (() => {
 
       );
 
-      state.baseWidth = distance(left,right)/.54;
+      const eyeWidth = distance(left,right);
+      state.eyeDistance=eyeWidth;
+      const faceWidth = distance(points[234],points[454]);
+      const target = .65 * faceWidth * .98 + .35 * eyeWidth / .49;
+      state.baseWidth = Math.max(eyeWidth / .58,
+        Math.min(faceWidth * 1.08, target));
+      state.fitWidth = state.baseWidth;
 
       state.face = classifyFace(points);
 
@@ -626,215 +636,17 @@ const Advisor = (() => {
   }
 
   function palette(type){
-
-    const colors = {
-
-      black:{
-        name:'أسود',
-        value:'#151515'
-      },
-
-      brown:{
-        name:'بني',
-        value:'#704126'
-      },
-
-      gray:{
-        name:'رمادي',
-        value:'#60666C'
-      },
-
-      navy:{
-        name:'كحلي',
-        value:'#26374D'
-      },
-
-      silver:{
-        name:'فضي',
-        value:'#BFC5CC'
-      },
-
-      gold:{
-        name:'ذهبي',
-        value:'#C7A052'
-      },
-
-      titanium:{
-        name:'تيتانيوم',
-        value:'#85888C'
-      },
-
-      roseGold:{
-        name:'ذهبي وردي',
-        value:'#C99083'
-      },
-
-      pink:{
-        name:'وردي شفاف',
-        value:'#D8A3B4'
-      },
-
-      purple:{
-        name:'بنفسجي',
-        value:'#8265A7'
-      },
-
-      blue:{
-        name:'أزرق',
-        value:'#356BA5'
-      },
-
-      clear:{
-        name:'شفاف',
-        value:'#D5DDE2'
-      }
-
-    };
-
-    const palettes = {
-
-      men:{
-
-        plastic:['black','brown','gray','navy'],
-
-        metal:['black','silver','gold','titanium'],
-
-        rimless:['black','silver','gold','titanium'],
-
-        half:['black','brown','silver','gray']
-
-      },
-
-      women:{
-
-        plastic:['black','brown','pink','clear'],
-
-        metal:['black','gold','silver','roseGold'],
-
-        rimless:['black','gold','silver','roseGold'],
-
-        half:['black','brown','gold','roseGold']
-
-      },
-
-      boys:{
-
-        plastic:['black','blue','gray','clear'],
-
-        metal:['black','blue','silver','gray']
-
-      },
-
-      girls:{
-
-        plastic:['black','pink','purple','clear'],
-
-        metal:['black','pink','purple','roseGold']
-
-      }
-
-    };
-
-    const group = palettes[state.group] || palettes.men;
-
-    const selected = group[type] || group.plastic;
-
-    return selected.map(id=>({
-
-      ...colors[id],
-
-      colorId:id
-
-    }));
-
+    return FrameLibrary.getColors(type,state.group,state.category).map(c=>({...c,colorId:c.value}));
   }
 
   function lensPalette(){
-
-    const ids = state.group==='women'
-
-      ? ['black','brownGradient','grayGradient','pinkGradient']
-
-      : ['black','brown','gray','green'];
-
-    return ids.map(id=>
-
-      FrameLibrary.lensColors.find(c=>c.id===id)
-
-    ).filter(Boolean);
-
+    return FrameLibrary.getLensColors(state.group,state.frameType);
   }
 
-  function availableDesigns(type=''){
-
-    const child =
-      ['boys','girls'].includes(state.group);
-
-    let shapes = child
-
-      ? ['square','rectangle','round','oval']
-
-      : [
-          'square','rectangle','round',
-          'oval','hexagon','aviator','butterfly'
-        ];
-
-    if(state.group==='men'){
-
-      shapes = shapes.filter(s=>
-
-        s!=='butterfly' &&
-
-        !(state.category==='sun' && s==='oval')
-
-      );
-
-    }
-
-    if(
-      state.group==='women' &&
-      state.category==='optical'
-    ){
-
-      shapes = shapes.filter(s=>s!=='aviator');
-
-    }
-
-    const seen = new Set();
-
-    return FrameLibrary.getDesigns({
-
-      group:state.group,
-      category:state.category,
-      frameType:type||undefined,
-      includeUnisex:true
-
-    }).filter(d=>{
-
-      const t = getFrameType(d);
-
-      const key = t+':'+d.shape;
-
-      if(!shapes.includes(d.shape)) return false;
-
-      if(child && !['plastic','metal'].includes(t)){
-        return false;
-      }
-
-      if(seen.has(key)) return false;
-
-      seen.add(key);
-
-      return true;
-
-    }).map(d=>({
-
-      ...d,
-
-      name:shapeName(d.shape)
-
-    }));
-
+  function availableDesigns(type='',variants=false){
+    const seen=new Set();
+    return FrameLibrary.getDesigns({group:state.group,category:state.category,frameType:type||undefined,includeUnisex:true})
+      .filter(d=>{const k=getFrameType(d)+':'+d.shape;if(variants)return true;if(seen.has(k))return false;seen.add(k);return true;});
   }
 
   function prepareDesign(model){
@@ -867,7 +679,7 @@ const Advisor = (() => {
 
     d.finish =
 
-      d.color==='#704126'?'tortoise':'glossy';
+      d.color==='#704126'?'tortoise':['#E4E4E0','#92999E','#DDB0B9'].includes(d.color)?'clear':(d.finish==='matte'?'matte':'glossy');
 
     return d;
 
@@ -877,7 +689,7 @@ const Advisor = (() => {
 
     const map = {
 
-      round:['square','rectangle','hexagon'],
+      round:['square','rectangle','wayfarer'],
 
       square:['round','oval'],
 
@@ -911,6 +723,7 @@ const Advisor = (() => {
     const img = document.createElement('img');
 
     img.src = FrameLibrary.createPreview(model);
+    FrameLibrary.imageReady(model).then(photo=>{if(photo&&img.isConnected)img.src=FrameLibrary.createPreview(model);});
 
     img.alt = label;
 
@@ -937,72 +750,24 @@ const Advisor = (() => {
   }
 
   function renderDesigns(){
-
-    const container = $('frameList');
-
-    if(!container) return;
-
+    const container=$('frameList');
+    if(!container)return;
     container.replaceChildren();
-
-    if(!state.recommendationsOpen) return;
-
-    container.style.cssText =
-
-      'display:grid;'+
-      'grid-template-columns:repeat(2,minmax(0,1fr));'+
-      'gap:10px;';
-
-    const models = availableDesigns();
-
-    const shape = preferredShapes().find(s=>
-
-      models.some(d=>d.shape===s)
-
-    ) || models[0]?.shape;
-
-    models.filter(d=>d.shape===shape)
-      .forEach(d=>{
-
-        const model = prepareDesign({
-
-          ...d,
-
-          color:'#151515',
-
-          colorName:'أسود',
-
-          lensColor:'black'
-
-        });
-
-        container.append(
-
-          makeCard(
-
-            model,
-
-            types[getFrameType(model)],
-
-            ()=>selectDesign(model)
-
-          )
-
-        );
-
-      });
-
-    text(
-
-      'frameCount',
-
-      shape
-
-        ? 'الشكل المرشح: '+shapeName(shape)
-
-        : 'لا توجد تصاميم مناسبة'
-
-    );
-
+    if(!state.recommendationsOpen)return;
+    container.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;';
+    const models=availableDesigns();
+    const preferred=preferredShapes().filter(shape=>models.some(d=>d.shape===shape));
+    const ordered=[...models.filter(d=>preferred.includes(d.shape)),...models.filter(d=>!preferred.includes(d.shape))];
+    const add=models=>models.forEach(d=>{
+      const model=prepareDesign(d);
+      container.append(makeCard(model,shapeName(d.shape)+' · '+types[getFrameType(d)],()=>selectDesign(model)));
+    });
+    add(ordered.slice(0,8));
+    if(ordered.length>8){
+      const more=optionButton('عرض جميع الأشكال',()=>{more.remove();add(ordered.slice(8));});
+      more.style.gridColumn='1/-1';container.append(more);
+    }
+    text('frameCount',preferred.length?'الأشكال المقترحة حسب ملامح الوجه':'تشكيلة الإطارات المتاحة');
   }
 
   function showRecommendations(){
@@ -1032,6 +797,8 @@ const Advisor = (() => {
     if(analyzing || !state.ready) return;
 
     state.design = prepareDesign(model);
+    const selected=state.design;
+    FrameLibrary.imageReady(selected).then(photo=>{if(photo&&state.design===selected&&state.ready)draw();});
 
     state.frameType = getFrameType(state.design);
 
@@ -1321,6 +1088,14 @@ const Advisor = (() => {
 
       });
 
+    }else if(kind==='model'){
+      sectionTitle(panel,'اختر الموديل');
+      availableDesigns(type,true).filter(d=>d.shape===previous.shape).forEach(d=>{
+        const model=prepareDesign({...d,color:previous.color,lensColor:previous.lensColor});
+        const card=makeCard(model,d.name,()=>selectDesign(model));
+        if(previous.id===d.id)card.style.border='2px solid #164BC5';
+        panel.append(card);
+      });
     }else if(kind==='shape' || kind==='type'){
 
       sectionTitle(
@@ -1337,7 +1112,7 @@ const Advisor = (() => {
 
       const models = availableDesigns(
 
-        kind==='shape'?type:''
+        ''
 
       ).filter(d=>
 
@@ -1367,7 +1142,7 @@ const Advisor = (() => {
 
           kind==='shape'
 
-            ? model.name
+            ? shapeName(model.shape)+' · '+types[getFrameType(model)]
 
             : types[getFrameType(model)],
 
@@ -1554,6 +1329,7 @@ const Advisor = (() => {
     visible('customizationPanel',selected);
 
     visible('positionPanel',selected);
+    visible('v33Fit',selected);
 
     visible('approveSelectionButton',selected);
 
@@ -1661,7 +1437,9 @@ const Advisor = (() => {
 
       angle:state.angle,
 
-      heightScale:1
+      heightScale:1,
+      eyeDistance:state.eyeDistance,
+      fitScale:state.fitWidth?state.baseWidth/state.fitWidth:1
 
     });
 
@@ -1757,7 +1535,7 @@ const Advisor = (() => {
 
     state.selection = {
 
-      branch:'غرناطة',
+      branch:null,
 
       group:state.group,
 
@@ -1810,6 +1588,7 @@ const Advisor = (() => {
       const img = document.createElement('img');
 
       img.src = FrameLibrary.createPreview(d);
+      FrameLibrary.imageReady(d).then(photo=>{if(photo&&img.isConnected)img.src=FrameLibrary.createPreview(d);});
 
       img.alt = 'النظارة المختارة';
 
@@ -1823,15 +1602,14 @@ const Advisor = (() => {
 
       const rows = [
 
-        ['الفرع','غرناطة'],
-
         ['الفئة',state.selection.groupName],
 
         ['نوع النظارة',state.selection.categoryName],
 
         ['نوع الإطار',types[type]],
 
-        ['الشكل',d.name],
+        ['الشكل',shapeName(d.shape)],
+        ['الموديل',d.name],
 
         ['لون الإطار',d.colorName],
 
@@ -1871,7 +1649,7 @@ const Advisor = (() => {
 
       'summaryStatus',
 
-      'تم اعتماد تفضيلاتك. تفضل بالتوجه إلى البائع لاستكمال اختيار النظارة الفعلية.'
+      'تم اختيار النظارة. يمكنك عرض هذا الملخص على البائع.'
 
     );
 
@@ -2000,7 +1778,9 @@ const Advisor = (() => {
       y:0,
 
       angle:0,
+      eyeDistance:0,
 
+      fitWidth:200,
       baseWidth:200
 
     });
@@ -2173,9 +1953,9 @@ const Advisor = (() => {
 
       'display:grid;'+
 
-      'grid-template-columns:repeat(3,minmax(0,1fr));'+
+      'grid-template-columns:repeat(2,minmax(0,1fr));'+
 
-      'gap:6px;margin:10px 0';
+      'gap:8px;margin:10px 0';
 
     const buttons = [
 
@@ -2183,7 +1963,8 @@ const Advisor = (() => {
 
       ['shape','تغيير الشكل'],
 
-      ['type','تغيير نوع الإطار']
+      ['type','تغيير نوع الإطار'],
+      ['model','تغيير الموديل']
 
     ];
 
@@ -2256,6 +2037,31 @@ const Advisor = (() => {
     installFaceControl();
 
     installV3();
+    const delivery=$('deliveryPanel');if(delivery){delivery.hidden=true;delivery.style.display='none';}
+    const privacy=document.querySelector('#screen-summary .privacy-panel');if(privacy)privacy.style.display='none';
+    const style=document.createElement('style');
+    style.textContent=`
+      #screen-tryon .frame-card{box-shadow:0 4px 18px #143d6710;transition:transform .15s,border-color .15s}
+      #screen-tryon .frame-card:active{transform:scale(.98)}
+      #screen-tryon .frame-card strong{color:#123963!important;font-weight:700}
+      #screen-tryon #v3Options{background:#eef5ff!important;border:1px solid #dce8f7}
+      #screen-summary #selection{border:1px solid #cbdff4;border-radius:22px;background:linear-gradient(150deg,#fff,#eef5ff);color:#153b62}
+      #screen-summary #selection p{border-bottom:1px solid #dce7f6;padding:8px 4px;margin:0}
+      #screen-summary #summaryStatus{color:#164b85;font-weight:700}
+    `;document.head.append(style);
+    const fit = document.createElement('div');
+    fit.id = 'v33Fit';
+    fit.style.cssText = 'display:flex;gap:8px;justify-content:center;margin:10px 0;';
+    [['تصغير',.95],['تلقائي',0],['تكبير',1.05]].forEach(([label,factor])=>{
+      const b = optionButton(label,()=>{
+        if(!state.ready || !state.design || analyzing) return;
+        const base = state.fitWidth || state.baseWidth;
+        state.baseWidth = factor ? Math.max(base*.75,Math.min(base*1.3,state.baseWidth*factor)) : base;
+        draw();
+      });
+      fit.append(b);
+    });
+    $('photo')?.insertAdjacentElement('afterend',fit);
 
     $('photo')?.addEventListener(
 
@@ -2348,236 +2154,3 @@ document.addEventListener(
   Advisor.init
 
 );
-/* BLUE FRAME V3.3 - SMART FIT */
-
-(() => {
-  'use strict';
-
-  const advisor = window.Advisor;
-  const library = window.FrameLibrary;
-
-  if (!advisor || !library) return;
-  if (window.blueFrameSmartFit) return;
-
-  window.blueFrameSmartFit = true;
-
-  const state = advisor.state;
-  const originalDraw = library.draw;
-  const originalSend = window.FaceMesh?.prototype?.send;
-  const originalResults =
-    window.FaceMesh?.prototype?.onResults;
-
-  let measurements = null;
-  let adjustment = 1;
-
-  if (originalSend && originalResults) {
-
-    window.FaceMesh.prototype.send = function(data) {
-      this.blueFrameImage = data.image;
-      return originalSend.call(this, data);
-    };
-
-    window.FaceMesh.prototype.onResults = function(callback) {
-
-      return originalResults.call(this, result => {
-
-        const p = result.multiFaceLandmarks?.[0];
-        const image = this.blueFrameImage;
-
-        measurements = null;
-        adjustment = 1;
-
-        if (p && image && p[454]) {
-
-          const w = image.width;
-          const h = image.height;
-
-          const distance = (a, b) =>
-            Math.hypot(
-              (a.x - b.x) * w,
-              (a.y - b.y) * h
-            );
-
-          const eyes = distance(
-            p[468] || p[33],
-            p[473] || p[263]
-          );
-
-          const face = distance(p[234], p[454]);
-
-          if (eyes > 0 && face > 0) {
-
-            measurements = {
-              eyes,
-              face,
-              width: Math.max(
-                eyes / 0.58,
-                Math.min(
-                  face * 1.08,
-                  face * 0.637 +
-                  eyes / 0.49 * 0.35
-                )
-              )
-            };
-          }
-        }
-
-        callback(result);
-
-      });
-    };
-  }
-
-  library.draw = function(ctx, options = {}) {
-
-    const canvas = document.getElementById('photo');
-
-    if (
-      canvas &&
-      ctx.canvas === canvas &&
-      state.ready &&
-      state.design
-    ) {
-
-      const width =
-        measurements?.width ||
-        state.baseWidth ||
-        options.width;
-
-      return originalDraw.call(this, ctx, {
-        ...options,
-        width: width * adjustment
-      });
-    }
-
-    return originalDraw.call(this, ctx, options);
-  };
-
-  function redraw() {
-
-    if (!state.ready || !state.design) return;
-
-    advisor.moveFrame(0, 0);
-
-    const label =
-      document.getElementById('smartFitValue');
-
-    if (label) {
-      label.textContent =
-        Math.round(adjustment * 100) + '%';
-    }
-  }
-
-  function resetFit() {
-    measurements = null;
-    adjustment = 1;
-  }
-
-  function install() {
-
-    const panel =
-      document.getElementById('positionPanel');
-
-    if (!panel) return;
-    if (document.getElementById('smartFitPanel')) return;
-
-    const box = document.createElement('div');
-
-    box.id = 'smartFitPanel';
-
-    box.style.cssText =
-      'width:100%;margin:12px 0;' +
-      'padding:10px;box-sizing:border-box;' +
-      'background:#F5F8FC;border-radius:12px;';
-
-    const title = document.createElement('strong');
-
-    title.textContent = 'ضبط مقاس النظارة';
-
-    title.style.cssText =
-      'display:block;text-align:center;' +
-      'color:#17365D;margin-bottom:10px;';
-
-    const row = document.createElement('div');
-
-    row.style.cssText =
-      'display:grid;' +
-      'grid-template-columns:repeat(3,minmax(0,1fr));' +
-      'gap:6px;';
-
-    const controls = [
-
-      ['تصغير −', () => {
-        adjustment = Math.max(
-          0.75, adjustment - 0.05
-        );
-      }],
-
-      ['تلقائي', () => {
-        adjustment = 1;
-      }],
-
-      ['تكبير +', () => {
-        adjustment = Math.min(
-          1.30, adjustment + 0.05
-        );
-      }]
-
-    ];
-
-    controls.forEach(([name, action]) => {
-
-      const button = document.createElement('button');
-
-      button.type = 'button';
-      button.textContent = name;
-
-      button.style.cssText =
-        'padding:12px 4px;min-width:0;' +
-        'border:1px solid #164BC5;' +
-        'border-radius:10px;background:#fff;' +
-        'color:#164BC5;font-weight:bold;';
-
-      button.onclick = () => {
-        action();
-        redraw();
-      };
-
-      row.append(button);
-
-    });
-
-    const value = document.createElement('div');
-
-    value.id = 'smartFitValue';
-    value.textContent = '100%';
-
-    value.style.cssText =
-      'text-align:center;margin-top:8px;' +
-      'font-size:13px;color:#52677F;';
-
-    box.append(title, row, value);
-    panel.append(box);
-
-    document.addEventListener('click', () => {
-      if (!state.ready) resetFit();
-    });
-
-    window.addEventListener('pagehide', resetFit);
-
-    document.addEventListener(
-      'visibilitychange', () => {
-        if (document.hidden) resetFit();
-      }
-    );
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener(
-      'DOMContentLoaded', install
-    );
-  } else {
-    install();
-  }
-
-})();
