@@ -1,5 +1,45 @@
 'use strict';
 
+// Blue Frame: conservative, local photographic correction. No geometry, skin recoloring,
+// face smoothing or network transfer. The same RGB offset preserves channel differences.
+function bfPhotoPolish(image,top=null,bottom=null){
+  const {width:w,height:h,data:d}=image;
+  if(w<2||h<2)return;
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const lum=(s,i)=>(54*s[i]+183*s[i+1]+19*s[i+2])/256;
+  let sum=0,n=0;
+  const step=Math.max(4,Math.floor(Math.sqrt(w*h/2500)));
+  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
+    const i=(y*w+x)*4;if(d[i+3]>0){sum+=lum(d,i);n++;}
+  }
+  const mean=n?sum/n:128;
+  const lift=clamp(3.5+(150-mean)*.075,1.8,10);
+  const src=new Uint8ClampedArray(d),stride=w*4;
+  const feather=Math.max(12,Math.round(h*.055));
+  for(let y=0;y<h;y++){
+    let weight=1;
+    if(top!==null&&bottom!==null){
+      if(y>=top&&y<bottom)continue;
+      const t=clamp((y<top?top-y:y-bottom+1)/feather,0,1);
+      weight=t*t*(3-2*t);
+    }
+    for(let x=0;x<w;x++){
+      const i=y*stride+x*4;if(!src[i+3])continue;
+      const l=lum(src,i),t=l/255,midtone=4*t*(1-t);
+      let detail=0;
+      if(x>0&&x<w-1&&y>0&&y<h-1){
+        const local=(lum(src,i-4)+lum(src,i+4)+lum(src,i-stride)+lum(src,i+stride))*.25;
+        const diff=l-local;
+        if(Math.abs(diff)>2)detail=clamp(diff*.12,-2.5,2.5);
+      }
+      const low=Math.min(src[i],src[i+1],src[i+2]),high=Math.max(src[i],src[i+1],src[i+2]);
+      const delta=Math.round(clamp(weight*(midtone*(lift+.018*(l-128))+detail),-low,255-high));
+      d[i]=src[i]+delta;d[i+1]=src[i+1]+delta;d[i+2]=src[i+2]+delta;
+    }
+  }
+}
+
+
 const Advisor = (() => {
 
   const $ = id => document.getElementById(id);
@@ -33,16 +73,29 @@ const Advisor = (() => {
     selection:null,
     ready:false,
     recommendationsOpen:false,
+    recommendationType:'',
     moreColors:false,
     x:0,
     y:0,
     angle:0,
+    fitX:null,fitY:null,
       eyeDistance:0,
     fitWidth:200,
       baseWidth:200
   };
 
   const original = document.createElement('canvas');
+  const displayPhoto = document.createElement('canvas');
+  let polished=false;
+
+  function preparePhoto(){
+    if(polished&&displayPhoto.width===original.width&&displayPhoto.height===original.height)return;
+    displayPhoto.width=original.width;displayPhoto.height=original.height;
+    const context=displayPhoto.getContext('2d',{willReadFrequently:true});
+    context.drawImage(original,0,0);
+    try{const im=context.getImageData(0,0,displayPhoto.width,displayPhoto.height);bfPhotoPolish(im);context.putImageData(im,0,0);}catch(error){console.warn('Photo polish fallback',error);}
+    polished=true;
+  }
 
   let stream = null;
   let mesh = null;
@@ -117,6 +170,8 @@ const Advisor = (() => {
 
     original.width = 1;
     original.height = 1;
+    displayPhoto.width=displayPhoto.height=1;polished=false;
+    state.fitX=state.fitY=null;
 
     if($('photo')){
       $('photo').width = 1;
@@ -192,6 +247,9 @@ const Advisor = (() => {
     if(!container) return;
 
     container.replaceChildren();
+    const child=['boys','girls'].includes(state.group);
+    visible('contactCategory',!child);
+    $('screen-category')?.classList.toggle('bf52-child',child);
 
     text(
       'catalogStatus',
@@ -210,9 +268,9 @@ const Advisor = (() => {
       title.textContent = category.name + (state.group==='men'?' رجالية':state.group==='women'?' نسائية':' للأطفال');
 
       const img=document.createElement('img');
-      img.className='bf5-category-photo';
+      img.className='bf5-category-photo'+(state.group==='women'?' bf52-women-photo':'');
       img.alt='';
-      const file=category.id==='sun'?(state.group==='women'?'bf-sun-04':'bf-sun-01'):(state.group==='women'?'bf-opt-04':state.group==='girls'?'bf-kid-02':state.group==='boys'?'bf-kid-01':'bf-opt-01');
+      const file=category.id==='sun'?(state.group==='women'?'bf-sun-03':'bf-sun-01'):(state.group==='women'?'bf-lib-plastic-butterfly':state.group==='girls'?'bf-kid-02':state.group==='boys'?'bf-kid-01':'bf-opt-01');
       img.src='assets/frames/'+file+'.png';
       b.append(img,title);
 
@@ -375,6 +433,8 @@ const Advisor = (() => {
       );
 
       ctx.restore();
+      polished=false;
+      preparePhoto();
 
       Object.assign(state,{
 
@@ -384,8 +444,10 @@ const Advisor = (() => {
         selection:null,
         frameType:'',
         recommendationsOpen:false,
+        recommendationType:'',
         x:original.width*.5,
         y:original.height*.42,
+        fitX:original.width*.5,fitY:original.height*.42,
         angle:0,
       eyeDistance:0,
         fitWidth:original.width*.48,
@@ -566,6 +628,8 @@ const Advisor = (() => {
       state.y =
         (left.y+right.y)/2*original.height;
 
+      state.fitX=state.x;state.fitY=state.y;
+
       state.angle = Math.atan2(
 
         (right.y-left.y)*original.height,
@@ -642,7 +706,13 @@ const Advisor = (() => {
   }
 
   function palette(type){
-    return FrameLibrary.getColors(type,state.group,state.category).map(c=>({...c,colorId:c.value}));
+    const all=FrameLibrary.getColors(type,state.group,state.category);
+    const women=state.group==='women',child=['boys','girls'].includes(state.group);
+    const premium=child?['#151515','#192D49','#DDB0B9','#A99AB9','#426C9C','#E4E4E0','#C1C5CA','#92999E']:
+      type==='plastic'?(women?['#151515','#704126','#DDB0B9','#E4E4E0','#503126','#92999E','#D6BC98','#702238']:['#151515','#704126','#192D49','#92999E','#503126','#E4E4E0','#666B48','#426C9C']):
+      (women?['#C7A052','#C48F82','#C1C5CA','#151515','#60666C','#192D49','#AF965F','#92724F']:['#151515','#60666C','#C1C5CA','#C7A052','#192D49','#92724F','#AF965F','#C48F82']);
+    const list=premium.map(value=>all.find(c=>c.value===value)).filter(Boolean);
+    return (list.length?list:all.slice(0,8)).map(c=>({...c,colorId:c.value}));
   }
 
   function lensPalette(design=state.design){
@@ -758,6 +828,53 @@ const Advisor = (() => {
 
   }
 
+  // V5.1: compact family selection, explicit rimless discovery and immediate photo return.
+  const familyOrder=['plastic','metal','rimless','half'];
+  const familyLabel=type=>type==='rimless'?'ريملس':types[type];
+
+  function rankDesigns(models){
+    const preferred=preferredShapes();
+    const common=state.group==='women'
+      ? ['catEye','butterfly','oval','square','oversized','rectangle','round','aviator']
+      : ['square','rectangle','wayfarer','aviator','navigator','oval','round','panto'];
+    const order=[...new Set(state.group==='women'?[...preferred.filter(s=>common.includes(s)),...common,...preferred]:[...preferred,...common])];
+    const rank=d=>{const n=order.indexOf(d.shape);return n<0?100:n;};
+    return [...models].sort((a,b)=>rank(a)-rank(b));
+  }
+
+  function familyRepresentative(models,type,shape){
+    const family=rankDesigns(models.filter(d=>getFrameType(d)===type));
+    return (shape&&family.find(d=>d.shape===shape))||family[0]||null;
+  }
+
+  function recommendedFamilies(models){
+    const chosen=[],seenShapes=new Set();
+    for(const type of familyOrder){
+      const family=rankDesigns(models.filter(d=>getFrameType(d)===type));
+      const match=family.find(d=>!seenShapes.has(d.shape))||family[0];
+      if(match){chosen.push(match);seenShapes.add(match.shape);}
+    }
+    // Children's libraries have only two frame families; show up to four varied choices.
+    for(const d of rankDesigns(models)){
+      if(chosen.length>=4)break;
+      if(!chosen.includes(d)&&!seenShapes.has(d.shape)){chosen.push(d);seenShapes.add(d.shape);}
+    }
+    return chosen.slice(0,4);
+  }
+
+  function addPagedCards(container,models,renderCard,moreLabel='المزيد من الأشكال'){
+    let shown=0;
+    const more=optionButton(moreLabel,()=>addPage());
+    more.classList.add('bf5-more');more.style.gridColumn='1/-1';
+    function addPage(){
+      more.remove();
+      const limit=Math.min(shown+4,models.length);
+      for(;shown<limit;shown++)container.append(renderCard(models[shown]));
+      if(shown<models.length)container.append(more);
+    }
+    addPage();
+  }
+
   function renderDesigns(){
     const container=$('frameList');
     if(!container)return;
@@ -765,26 +882,30 @@ const Advisor = (() => {
     if(!state.recommendationsOpen)return;
     container.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;';
     const models=availableDesigns();
-    const preferred=preferredShapes().filter(shape=>models.some(d=>d.shape===shape));
-    const ranked=[...models].sort((a,b)=>{
-      const rank=d=>{const n=preferred.indexOf(d.shape);return n<0?98:n;};
-      return rank(a)-rank(b);
-    });
-    const seen=new Set(), featured=[];
-    for(const d of ranked){if(!seen.has(d.shape)){featured.push(d);seen.add(d.shape);}if(featured.length===6)break;}
-    const rest=ranked.filter(d=>!featured.includes(d));
-    const add=items=>items.forEach(d=>{
-      const model=prepareDesign(d);
-      const card=makeCard(model,shapeName(d.shape)+' · '+types[getFrameType(d)],()=>selectDesign(model));
-      if(featured.includes(d)&&preferred.includes(d.shape))card.classList.add('bf5-recommended');
-      container.append(card);
-    });
-    add(featured);
-    if(rest.length){
-      const more=optionButton('استكشف جميع التصاميم',()=>{more.remove();add(rest);});
-      more.classList.add('bf5-more');more.style.gridColumn='1/-1';container.append(more);
+    const families=familyOrder.filter(type=>models.some(d=>getFrameType(d)===type));
+    if(state.recommendationType&&!families.includes(state.recommendationType))state.recommendationType='';
+    const filters=document.createElement('div');filters.className='bf51-family-filters';
+    for(const type of ['',...families]){
+      const b=optionButton(type?familyLabel(type):'مختارات لك',()=>{
+        state.recommendationType=type;
+        renderDesigns();
+      });
+      b.classList.add('bf51-family-filter');
+      b.setAttribute('aria-pressed',String(type===state.recommendationType));
+      if(type==='rimless')b.title='بدون إطار';
+      filters.append(b);
     }
-    text('frameCount',preferred.length?'مختارات تناسب ملامحك':'اكتشف التشكيلة');
+    container.append(filters);
+    const featured=!state.recommendationType;
+    const list=featured?recommendedFamilies(models):rankDesigns(models.filter(d=>getFrameType(d)===state.recommendationType));
+    const build=d=>{
+      const model=prepareDesign(d);
+      const card=makeCard(model,shapeName(d.shape)+' · '+familyLabel(getFrameType(d)),()=>selectDesign(model));
+      if(featured)card.classList.add('bf5-recommended');
+      return card;
+    };
+    addPagedCards(container,list,build);
+    text('frameCount',featured?'مختارات متنوعة تناسب ملامحك':familyLabel(state.recommendationType)+' · اختر الشكل');
   }
 
   function showRecommendations(){
@@ -824,7 +945,7 @@ const Advisor = (() => {
 
     state.recommendationsOpen = false;
 
-    if(!stay)closeOptions();
+    closeOptions();
 
     updateControls();
 
@@ -838,7 +959,7 @@ const Advisor = (() => {
 
     );
 
-    if(!stay)showPhoto();
+    showPhoto();
 
   }
 
@@ -985,7 +1106,7 @@ const Advisor = (() => {
       const h=document.createElement('h3');h.textContent=label;
       const current=document.createElement('span');current.className='bf5-current';current.textContent=items.find(c=>(key==='color'?c.value:c.id)===selection)?.name||'';
       const head=document.createElement('div');head.className='bf5-color-heading';head.append(h,current);
-      const grid=document.createElement('div');grid.className='bf5-swatch-grid';
+      const grid=document.createElement('div');grid.className='bf5-swatch-grid'+(key==='color'?' bf52-frame-swatches':'');
       section.append(head,grid);
       const apply=c=>selectDesign({...d,[key]:key==='color'?c.value:c.id},{stay:true});
       items.forEach(c=>grid.append(makeSwatch(c,(key==='color'?c.value:c.id)===selection,()=>apply(c))));
@@ -993,7 +1114,7 @@ const Advisor = (() => {
       return section;
     };
     const all=d.shape==='sport'?palette(type).filter(c=>c.value.toLowerCase()==='#151515'):palette(type);
-    const shortlist=all.slice(0,6);
+    const shortlist=all.slice(0,4);
     const current=all.find(c=>c.value===d.color);
     if(current&&!shortlist.some(c=>c.value===current.value))shortlist[shortlist.length-1]=current;
     const frame=makeSection('لون الإطار',state.moreColors?all:shortlist,'color',d.color);
@@ -1019,26 +1140,30 @@ const Advisor = (() => {
     const panel=$('v3Options');if(!panel)return;
     panel.replaceChildren();
     const previous=state.design,type=getFrameType(previous);
-    let models=[],label='';
+    let models=[];
     if(kind==='model'){
       sectionTitle(panel,'اختر الموديل');
       models=availableDesigns(type,true).filter(d=>d.shape===previous.shape);
+      models.sort((a,b)=>Number(b.id===previous.id)-Number(a.id===previous.id));
     }else if(kind==='type'){
-      sectionTitle(panel,'اختر خامة الإطار');
-      models=availableDesigns().filter(d=>d.shape===previous.shape);
+      sectionTitle(panel,'اختر نوع الإطار');
+      const all=availableDesigns();
+      models=familyOrder.map(family=>familyRepresentative(all,family,previous.shape)).filter(Boolean);
     }else if(kind==='shape'){
-      sectionTitle(panel,'اختر شكل النظارة');
-      const sorted=[...availableDesigns(type),...availableDesigns()];
-      const seen=new Set();
-      models=sorted.filter(d=>{if(seen.has(d.shape))return false;seen.add(d.shape);return true;});
+      sectionTitle(panel,'اختر شكل '+familyLabel(type));
+      // Only display shapes belonging to the chosen frame family, without duplicates.
+      models=rankDesigns(availableDesigns(type));
+      models.sort((a,b)=>Number(b.shape===previous.shape)-Number(a.shape===previous.shape));
     }
-    models.forEach(d=>{
+    const cards=document.createElement('div');
+    cards.className='bf51-option-cards';panel.append(cards);
+    addPagedCards(cards,models,d=>{
       const model=prepareDesign({...d,color:previous.color,lensColor:previous.lensColor});
-      label=kind==='type'?types[getFrameType(model)]:kind==='model'?d.name:shapeName(d.shape);
+      const label=kind==='type'?familyLabel(getFrameType(model)):kind==='model'?d.name:shapeName(d.shape);
       const card=makeCard(model,label,()=>selectDesign(model));
       if(kind==='type'?getFrameType(model)===type:kind==='model'?d.id===previous.id:d.shape===previous.shape)card.classList.add('bf5-active-card');
-      panel.append(card);
-    });
+      return card;
+    },kind==='model'?'المزيد من الموديلات':'المزيد من الأشكال');
     if(!models.length)sectionTitle(panel,'لا توجد خيارات إضافية');
     appendCancel(panel);showOptionsPanel();
   }
@@ -1110,37 +1235,14 @@ const Advisor = (() => {
   }
 
   function chooseFrameType(type){
-
-    if(!types[type]) return;
-
+    if(!types[type])return;
     if(state.design){
-
-      const model = availableDesigns(type)
-
-        .find(d=>d.shape===state.design.shape);
-
-      if(model){
-
-        selectDesign({
-
-          ...model,
-
-          color:state.design.color,
-
-          colorName:state.design.colorName,
-
-          lensColor:state.design.lensColor
-
-        });
-
-      }
-
+      const model=familyRepresentative(availableDesigns(),type,state.design.shape);
+      if(model)selectDesign({...model,color:state.design.color,lensColor:state.design.lensColor});
     }else{
-
+      state.recommendationType=type;
       showRecommendations();
-
     }
-
   }
 
   function updateControls(){
@@ -1261,7 +1363,8 @@ const Advisor = (() => {
 
     const ctx = canvas.getContext('2d');
 
-    ctx.drawImage(original,0,0);
+    preparePhoto();
+    ctx.drawImage(displayPhoto,0,0);
 
     if(!state.design) return;
 
@@ -1286,61 +1389,13 @@ const Advisor = (() => {
   }
 
   function moveFrame(dx,dy){
-
-    if(!state.ready || !state.design || analyzing){
-
-      return;
-
-    }
-
-    state.x += dx*original.width*.004;
-
-    state.y += dy*original.height*.004;
-
-    state.x = Math.max(
-
-      0,Math.min(original.width,state.x)
-
-    );
-
-    state.y = Math.max(
-
-      0,Math.min(original.height,state.y)
-
-    );
-
+    if(!state.ready||!state.design||analyzing)return;
+    if(!Number.isFinite(state.fitX))state.fitX=state.x;
+    if(!Number.isFinite(state.fitY))state.fitY=state.y;
+    const xLimit=original.width*.12,yLimit=original.height*.10;
+    state.x=Math.max(state.fitX-xLimit,Math.min(state.fitX+xLimit,state.x+dx*original.width*.004));
+    state.y=Math.max(state.fitY-yLimit,Math.min(state.fitY+yLimit,state.y+dy*original.height*.004));
     draw();
-
-  }
-
-  function positionFrame(event){
-
-    if(!state.ready || !state.design || analyzing){
-
-      return;
-
-    }
-
-    const canvas = $('photo');
-
-    const rect = canvas.getBoundingClientRect();
-
-    if(!rect.width || !rect.height) return;
-
-    state.x =
-
-      (event.clientX-rect.left)*
-
-      canvas.width/rect.width;
-
-    state.y =
-
-      (event.clientY-rect.top)*
-
-      canvas.height/rect.height;
-
-    draw();
-
   }
 
   function openSummary(){
@@ -1483,6 +1538,7 @@ const Advisor = (() => {
       selection:null,
 
       recommendationsOpen:false,
+      recommendationType:'',
       moreColors:false
 
     });
@@ -1586,6 +1642,7 @@ const Advisor = (() => {
       ready:false,
 
       recommendationsOpen:false,
+      recommendationType:'',
       moreColors:false,
 
       x:0,
@@ -1732,7 +1789,7 @@ const Advisor = (() => {
     Array.from(parent.children).forEach(el=>{el.hidden=true;el.style.display='none';});
     const head=document.createElement('h2');head.className='bf5-custom-title';head.textContent='نسّق نظارتك';
     const row=document.createElement('div');row.className='bf5-choice-row';
-    [['shape','الشكل'],['type','الخامة'],['model','الموديل']].forEach(([kind,label])=>{
+    [['shape','الشكل'],['type','نوع الإطار'],['model','الموديل']].forEach(([kind,label])=>{
       const b=optionButton(label,()=>openOptions(kind));
       b.classList.add('bf5-choice-button');row.append(b);
     });
@@ -1764,8 +1821,11 @@ const Advisor = (() => {
     const privacy=document.querySelector('#screen-summary .privacy-panel');if(privacy)privacy.style.display='none';
     const style=document.createElement('style');
     style.textContent=`
+      #screen-category.bf52-child #contactCategory{display:none!important}
+      #screen-category.bf52-child .unified-categories{grid-template-columns:minmax(0,1fr)!important;max-width:340px;margin:14px auto}
       #screen-category #categoryList .category-card{background:linear-gradient(150deg,#fff,#eaf3ff);border:1px solid #d3e1f7;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;box-shadow:0 5px 14px #153e7212}
       #screen-category #categoryList .bf5-category-photo{display:block;width:100%;max-width:180px;height:54px;object-fit:contain}
+      #screen-category #categoryList .bf52-women-photo{height:78px;max-width:220px;filter:drop-shadow(0 4px 4px #102f5a1a)}
       #screen-category #categoryList .category-card strong{line-height:1.45;font-size:clamp(12px,2.8vw,18px)!important}
       #screen-tryon{--bf-navy:#09264b;--bf-blue:#164bc5;--bf-light:#e8f1ff}
       #screen-tryon .analysis-panel{background:linear-gradient(135deg,#eff6ff,#fff);border:1px solid #dce8f7;padding:10px 12px;margin:8px 0}
@@ -1789,6 +1849,7 @@ const Advisor = (() => {
       #screen-tryon .bf5-color-heading h3{font-size:14px;margin:0;color:#09264b}
       #screen-tryon .bf5-current{font-size:12px;color:#426080;font-weight:600}
       #screen-tryon .bf5-swatch-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+      #screen-tryon .bf5-swatch-grid.bf52-frame-swatches{grid-template-columns:repeat(4,minmax(0,1fr))}
       #screen-tryon .bf5-swatch{display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-width:0!important;min-height:58px!important;width:100%!important;padding:3px 0!important;margin:0!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#17365d!important;box-shadow:none!important}
       #screen-tryon .bf5-chip{display:block;width:30px;height:30px;border-radius:50%;border:1px solid #183b6426;box-shadow:inset 0 1px 2px #ffffff44}
       #screen-tryon .bf5-swatch[aria-pressed="true"]{background:#e1edff!important;border-color:#164bc5!important}
@@ -1798,6 +1859,10 @@ const Advisor = (() => {
       #screen-tryon .frame-card{box-shadow:0 4px 18px #143d6710;transition:transform .15s,border-color .15s}
       #screen-tryon .frame-card:active{transform:scale(.98)}
       #screen-tryon .frame-card strong{color:#123963!important;font-weight:700}
+      #screen-tryon .bf51-family-filters{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 5px}
+      #screen-tryon .bf51-family-filter{width:auto!important;flex:1 1 auto;min-height:39px!important;margin:0!important;font-size:12px!important;padding:8px 9px!important;border-color:#c9daf4!important;background:#f0f6ff!important;color:#123b83!important}
+      #screen-tryon .bf51-family-filter[aria-pressed="true"]{color:white!important;background:#164bc5!important;border-color:#164bc5!important}
+      #screen-tryon .bf51-option-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1;gap:8px}
       #screen-tryon .bf5-recommended,#screen-tryon .bf5-active-card{border:2px solid #739ee6!important;background:linear-gradient(150deg,#fff,#f1f6ff)!important}
       #screen-tryon #v3Options{background:#eef5ff!important;border:1px solid #dce8f7}
       #screen-tryon #approveSelectionButton{background:linear-gradient(110deg,#123a85,#0678ee)!important;color:white!important;box-shadow:0 6px 18px #1759bd33;font-size:17px!important}
@@ -1829,17 +1894,14 @@ const Advisor = (() => {
         if(!state.ready || !state.design || analyzing) return;
         const base = state.fitWidth || state.baseWidth;
         state.baseWidth = factor ? Math.max(base*.75,Math.min(base*1.3,state.baseWidth*factor)) : base;
+        if(!factor){if(Number.isFinite(state.fitX))state.x=state.fitX;if(Number.isFinite(state.fitY))state.y=state.fitY;}
         draw();
       });
       fit.append(b);
     });
     $('photo')?.insertAdjacentElement('afterend',fit);
 
-    $('photo')?.addEventListener(
-
-      'click',positionFrame
-
-    );
+    // No tap-to-position: photo scrolling cannot displace the frame.
 
     $('cameraConsent')?.addEventListener(
 
