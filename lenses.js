@@ -2689,3 +2689,377 @@ console.info("BLUE FRAME V6.6-C | "+profiles.size+" calibrated profiles");
   document.addEventListener("DOMContentLoaded",update);
  }else update();
 })();
+// BLUE FRAME V6.8-C
+(()=>{
+"use strict";
+const L=window.LensLibrary;
+if(!L)return;
+const calibrate=L.version==="6.6-C";
+const oldApply=L.apply;
+const tune={
+ "lensme-sky-blue":[.90,0,0,0,.19],
+ "lensme-snowy":[.96,0,0,0,0],
+ "korean-celine":[.95,-12,-5,2,.10],
+ "xlens-honey":[1,7,3,-3,0],
+ "diva-gala":[.95,1,1,-3,.04]
+};
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+
+if(calibrate)L.apply=function(canvas,original,landmarks,p,strength=.72){
+ const s=Number.isFinite(+strength)?clamp(+strength):.72,t=tune[p?.id];
+ if(!t)return oldApply.call(L,canvas,original,landmarks,p,strength);
+ const ok=oldApply.call(L,canvas,original,landmarks,p,s*t[0]);
+ if(!ok||!s||canvas===original||!t.slice(1).some(Boolean))return ok;
+ try{
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  for(const e of L.getEyes(landmarks,canvas.width,canvas.height)){
+   const pad=e.radius*1.35+2;
+   const x=Math.max(0,Math.floor(e.x-pad)),y=Math.max(0,Math.floor(e.y-pad));
+   const w=Math.min(canvas.width-x,Math.ceil(e.x+pad)-x);
+   const h=Math.min(canvas.height-y,Math.ceil(e.y+pad)-y);
+   if(w<1||h<1)continue;
+   const originalCtx=original.getContext?.("2d");
+   let src;
+   if(originalCtx&&original.width===canvas.width&&original.height===canvas.height){
+    src=originalCtx.getImageData(x,y,w,h).data;
+   }else{
+    const tmp=document.createElement("canvas");
+    tmp.width=w;tmp.height=h;
+    const c=tmp.getContext("2d",{willReadFrequently:true});
+    c.drawImage(original,-x,-y,canvas.width,canvas.height);
+    src=c.getImageData(0,0,w,h).data;
+    tmp.width=tmp.height=1;
+   }
+   const im=ctx.getImageData(x,y,w,h),d=im.data;
+   for(let j=0;j<d.length;j+=4){
+    const delta=Math.abs(d[j]-src[j])+Math.abs(d[j+1]-src[j+1])+Math.abs(d[j+2]-src[j+2]);
+    if(!delta)continue;
+    const px=(j/4)%w+x+.5,py=Math.floor(j/4/w)+y+.5;
+    const r=Math.hypot(px-e.x,py-e.y)/e.radius;
+    const weight=clamp(delta/28)*clamp(s/.72)*clamp((r-.29)/.17);
+    const edge=p.id==="lensme-sky-blue"?clamp((r-.55)/.27):1;
+    const Y=.2126*d[j]+.7152*d[j+1]+.0722*d[j+2];
+    for(let k=0;k<3;k++)d[j+k]=Math.round(clamp(d[j+k]+weight*(t[k+1]+(Y-d[j+k])*t[4]*edge),0,255));
+   }
+   ctx.putImageData(im,x,y);
+  }
+ }catch(e){console.warn("Lens finishing:",e)}
+ return ok;
+};
+
+function init(){
+ const $=id=>document.getElementById(id);
+ const A=window.Advisor||(typeof Advisor!=="undefined"?Advisor:null),C=window.ContactAdvisor;
+ const welcome=$("screen-welcome"),root=$("contactExperience"),finish=$("contactFinish");
+ if(!A||!C||!welcome||!root||!finish)return false;
+
+ const existing=$("bf67-branches");
+ if(existing){
+  const p=existing.querySelector(".bf67-branch-card p");
+  if(p)p.textContent="اختر الفرع الذي تتواجد فيه";
+  if(!$("bf68-style")){
+   const st=document.createElement("style");
+   st.id="bf68-style";
+   st.textContent="#bf67-branches .bf67-branch-card{background:linear-gradient(145deg,#fff,#eef4ff);border-color:#cad9f2}#bf67-branches h1{color:#123b83}#bf67-branches .bf67-choice{background:linear-gradient(120deg,#123b83,#164bc5);border-color:#164bc5;box-shadow:0 5px 15px #123b8325}#bf67-branches .bf67-back{color:#123b83;border-color:#123b83}";
+   document.head.append(st);
+  }
+  return true;
+ }
+
+ const branches=["غرناطة","الخبر العزيزية","الندى"];
+ let branch="",pending=null,origin=[],selectedProduct=null;
+ const section=document.createElement("section");
+ section.id="bf67-branches";
+ section.className="bf67-screen";
+ section.dir="rtl";
+ section.hidden=true;
+ section.innerHTML='<div class="bf67-branch-card"><div class="bf67-brand">THE BLUE FRAME</div><h1>أهلًا بك في الإطار الأزرق</h1><p>اختر الفرع الذي تتواجد فيه</p><div class="bf67-branch-list"></div><button type="button" class="outline-button bf67-back">رجوع</button></div>';
+ welcome.after(section);
+
+ const style=document.createElement("style");
+ style.id="bf68-style";
+ style.textContent=`
+ #bf67-branches:not([hidden]){
+ display:block!important;
+ min-height:60vh;
+ padding:20px 12px;
+ }
+ #bf67-branches .bf67-branch-card{
+ max-width:520px;
+ margin:0 auto;
+ text-align:center;
+ padding:30px 18px;
+ background:linear-gradient(145deg,#fff,#eef4ff);
+ border:1px solid #cad9f2;
+ border-radius:26px;
+ box-shadow:0 12px 36px #123b8312;
+ font-family:Tahoma,Arial,sans-serif;
+ color:#172b4d;
+ }
+ #bf67-branches .bf67-brand{
+ font:600 20px Georgia,serif;
+ letter-spacing:2px;
+ color:#163d79;
+ margin-bottom:22px;
+ }
+ #bf67-branches h1{
+ font-size:25px;
+ line-height:1.6;
+ margin:0 0 6px;
+ color:#123b83;
+ }
+ #bf67-branches p{
+ font-size:15px;
+ color:#52627d;
+ margin:0 0 24px;
+ }
+ #bf67-branches .bf67-branch-list{
+ display:grid;
+ gap:13px;
+ }
+ #bf67-branches .bf67-choice{
+ font:700 18px Tahoma,Arial,sans-serif;
+ line-height:1.5;
+ width:100%;
+ min-height:64px;
+ border:1px solid #164bc5;
+ border-radius:16px;
+ background:linear-gradient(115deg,#123b83,#164bc5);
+ color:#fff;
+ padding:16px;
+ cursor:pointer;
+ box-shadow:0 4px 12px #123b8320;
+ }
+ #bf67-branches .bf67-choice:focus-visible{
+ outline:3px solid #7b9ce5;
+ outline-offset:3px;
+ }
+ #bf67-branches .bf67-back{
+ width:100%;
+ margin-top:22px;
+ border-radius:14px;
+ }
+ `;
+ document.head.append(style);
+
+ const list=section.querySelector(".bf67-branch-list");
+ const footer=document.querySelector("footer > p:nth-of-type(2)");
+ const footerOld=footer?.textContent||"";
+
+ function footerSync(){
+  if(!footer)return;
+  const value=!root.hidden&&branch?"مستشارك الذكي - فرع "+branch:
+   (!section.hidden||!$("screen-group")?.hidden||!$("screen-category")?.hidden)?"مستشارك الذكي":footerOld;
+  if(footer.textContent!==value)footer.textContent=value;
+ }
+
+ function restore(){
+  section.hidden=true;
+  section.classList.remove("active");
+  for(const o of origin){
+   o.node.hidden=o.hidden;
+   o.node.classList.toggle("active",o.active);
+  }
+  origin=[];
+ }
+
+ function show(next){
+  if(!section.hidden)return;
+  pending=next;
+  origin=Array.from(document.querySelectorAll(".screen")).filter(n=>n!==section).map(node=>({
+   node,
+   hidden:node.hidden,
+   active:node.classList.contains("active")
+  }));
+  for(const o of origin){
+   o.node.hidden=true;
+   o.node.classList.remove("active");
+  }
+  section.hidden=false;
+  section.classList.add("active");
+  footerSync();
+  window.scrollTo(0,0);
+ }
+
+ for(const name of branches){
+  const b=document.createElement("button");
+  b.type="button";
+  b.className="bf67-choice";
+  b.textContent="فرع "+name;
+  b.addEventListener("click",()=>{
+   const next=pending;
+   if(!next)return;
+   branch=name;
+   selectedProduct=null;
+   pending=null;
+   restore();
+   next();
+   footerSync();
+  });
+  list.append(b);
+ }
+
+ section.querySelector(".bf67-back").addEventListener("click",()=>{
+  pending=null;
+  branch="";
+  selectedProduct=null;
+  restore();
+  footerSync();
+  window.scrollTo(0,0);
+ });
+
+ const bound=new WeakSet();
+
+ function bindStart(){
+  const start=welcome.querySelector(".welcome-start")||welcome.querySelector('button[onclick*="Advisor.begin"]');
+  if(!start||bound.has(start))return;
+  bound.add(start);
+  start.addEventListener("click",e=>{
+   e.preventDefault();
+   e.stopImmediatePropagation();
+   branch="";
+   selectedProduct=null;
+   show(()=>A.begin());
+  },true);
+ }
+
+ bindStart();
+
+ new MutationObserver(bindStart).observe(welcome,{
+ childList:true,
+ subtree:true
+ });
+
+ const open=C.open,approve=C.approve,home=C.home;
+
+ C.open=function(...args){
+  if(branch)return open.apply(this,args);
+  const self=this;
+  show(()=>open.apply(self,args));
+ };
+
+ function getProduct(){
+  const label=($("contactSelected")?.textContent||"").trim().toUpperCase();
+  for(const b of L.getBrands())for(const p of L.getProducts(b.id)){
+   const key=(b.name+" - "+p.name).toUpperCase();
+   if(label===key||label.startsWith(key+" |"))return {
+    brand:b.name,
+    product:p
+   };
+  }
+  return null;
+ }
+
+ function syncReceipt(){
+  if(!branch||finish.hidden)return;
+  for(const row of $("contactSummary")?.querySelectorAll("p")||[]){
+   const label=row.querySelector("strong");
+   if(label?.textContent.trim().replace(/:$/,"")==="الفرع"&&row.textContent.trim()!=="الفرع: "+branch){
+    row.replaceChildren(label,document.createTextNode(branch));
+   }
+  }
+  for(const row of finish.querySelectorAll(".b53-detail")){
+   if(row.querySelector("span")?.textContent.trim()==="الفرع"){
+    const value=row.querySelector("strong");
+    if(value&&value.textContent!==branch)value.textContent=branch;
+   }
+  }
+ }
+
+ C.approve=function(...args){
+  if(!branch)return;
+  selectedProduct=getProduct();
+  const result=approve.apply(this,args);
+  syncReceipt();
+  return result;
+ };
+
+ C.copySelection=async function(){
+  if(!branch||finish.hidden||!selectedProduct)return;
+  const {brand,product:p}=selectedProduct;
+  const text=[
+  "الإطار الأزرق - فرع "+branch,
+  "اختيار العدسات اللاصقة",
+  "الماركة: "+brand,
+  "اللون: "+p.name,
+  "الاسم العربي: "+p.arabicName,
+  "الرمز: "+p.id,
+  "التوفر: يؤكده البائع",
+  "الملاءمة الطبية: يؤكدها المختص"
+  ].join("\n");
+  try{
+   await navigator.clipboard.writeText(text);
+   if($("contactStatus"))$("contactStatus").textContent="تم نسخ اختيارك للبائع.";
+  }catch{
+   if($("contactStatus"))$("contactStatus").textContent="اعرضي ملخص طلبك على البائع مباشرة.";
+  }
+ };
+
+ C.home=function(...args){
+  branch="";
+  selectedProduct=null;
+  pending=null;
+  if(!section.hidden)restore();
+  return home.apply(this,args);
+ };
+
+ let wasHidden=root.hidden;
+
+ const obs=new MutationObserver(()=>{
+  if(root.hidden&&!wasHidden){
+   branch="";
+   selectedProduct=null;
+  }
+  wasHidden=root.hidden;
+  footerSync();
+  syncReceipt();
+ });
+
+ for(const node of [
+ welcome,
+ root,
+ finish,
+ $("screen-group"),
+ $("screen-category")
+ ]){
+  if(node)obs.observe(node,{
+   attributes:true,
+   attributeFilter:["hidden"]
+  });
+ }
+
+ obs.observe(finish,{
+ subtree:true,
+ childList:true,
+ characterData:true
+ });
+
+ window.addEventListener("pagehide",()=>{
+  branch="";
+  selectedProduct=null;
+  pending=null;
+ });
+
+ footerSync();
+ console.info("BLUE FRAME V6.8-C | 3 branches ready");
+ return true;
+}
+
+function boot(){
+ if(init())return;
+ let count=0;
+ const timer=setInterval(()=>{
+  if(init()||++count>=20)clearInterval(timer);
+ },250);
+}
+
+if(typeof document.getElementById==="function"){
+ if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded",boot,{once:true});
+ }else{
+  boot();
+ }
+}
+
+if(calibrate||L.version==="6.7-C")L.version="6.8-C";
+})();
