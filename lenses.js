@@ -2651,3 +2651,41 @@ L.version="6.6-C";
 L.catalogProfiles66=profiles.size;
 console.info("BLUE FRAME V6.6-C | "+profiles.size+" calibrated profiles");
 })();
+// V67.1 - BLUE FRAME BRAND IDENTITY
+(()=>{
+ function update(){
+  const panel=document.getElementById("bf67-branches");
+  if(!panel||document.getElementById("bf671-style"))return;
+
+  panel.querySelector(".bf67-branch-card p").textContent=
+   "اختر الفرع الذي تتواجد فيه";
+
+  const style=document.createElement("style");
+  style.id="bf671-style";
+  style.textContent=`
+  #bf67-branches .bf67-branch-card{
+   background:linear-gradient(145deg,#FFFFFF,#EEF4FF);
+   border-color:#CAD9F2;
+  }
+  #bf67-branches h1{
+   color:#123B83;
+  }
+  #bf67-branches .bf67-choice{
+   background:linear-gradient(120deg,#123B83,#164BC5);
+   border-color:#164BC5;
+   box-shadow:0 5px 15px #123B8325;
+  }
+  #bf67-branches .bf67-choice:focus-visible{
+   outline-color:#7B9CE5;
+  }
+  #bf67-branches .bf67-back{
+   color:#123B83;
+   border-color:#123B83;
+  }
+  `;
+  document.head.append(style);
+ }
+ if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded",update);
+ }else update();
+})();
