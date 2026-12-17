@@ -1829,3 +1829,78 @@ L.version="7.2-C";
 L.catalogProfiles72=profiles.size;
 console.info("BLUE FRAME V72 | "+profiles.size+" catalogue profiles | single-pass blending");
 })();
+
+
+// Blue Frame V72 presentation polish: no changes to photometric render or eye preview.
+(()=>{
+"use strict";
+const L=window.LensLibrary;
+if(!L||L.version!=="7.2-C"||L.photoPolishVersion)return;
+// Blue Frame: conservative, local photographic correction. No geometry, skin recoloring,
+// face smoothing or network transfer. The same RGB offset preserves channel differences.
+function bfPhotoPolish(image,top=null,bottom=null){
+  const {width:w,height:h,data:d}=image;
+  if(w<2||h<2)return;
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const lum=(s,i)=>(54*s[i]+183*s[i+1]+19*s[i+2])/256;
+  let sum=0,n=0;
+  const step=Math.max(4,Math.floor(Math.sqrt(w*h/2500)));
+  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
+    const i=(y*w+x)*4;if(d[i+3]>0){sum+=lum(d,i);n++;}
+  }
+  const mean=n?sum/n:128;
+  const lift=clamp(3.5+(150-mean)*.075,1.8,10);
+  const src=new Uint8ClampedArray(d),stride=w*4;
+  const feather=Math.max(12,Math.round(h*.055));
+  for(let y=0;y<h;y++){
+    let weight=1;
+    if(top!==null&&bottom!==null){
+      if(y>=top&&y<bottom)continue;
+      const t=clamp((y<top?top-y:y-bottom+1)/feather,0,1);
+      weight=t*t*(3-2*t);
+    }
+    for(let x=0;x<w;x++){
+      const i=y*stride+x*4;if(!src[i+3])continue;
+      const l=lum(src,i),t=l/255,midtone=4*t*(1-t);
+      let detail=0;
+      if(x>0&&x<w-1&&y>0&&y<h-1){
+        const local=(lum(src,i-4)+lum(src,i+4)+lum(src,i-stride)+lum(src,i+stride))*.25;
+        const diff=l-local;
+        if(Math.abs(diff)>2)detail=clamp(diff*.12,-2.5,2.5);
+      }
+      const low=Math.min(src[i],src[i+1],src[i+2]),high=Math.max(src[i],src[i+1],src[i+2]);
+      const delta=Math.round(clamp(weight*(midtone*(lift+.018*(l-128))+detail),-low,255-high));
+      d[i]=src[i]+delta;d[i+1]=src[i+1]+delta;d[i+2]=src[i+2]+delta;
+    }
+  }
+}
+
+const previousPreview=L.createEyePreview;
+const cached=new WeakMap();
+L.createEyePreview=function(source,target,landmarks,padding=1.65){
+  // The eye zoom and the V72 fit use the unmodified source and render.
+  const result=previousPreview.call(L,source,target,landmarks,padding);
+  if(!result||source?.id!=="contactCanvas"||source===target||!landmarks)return result;
+  try{
+    const w=source.width,h=source.height,eyes=L.getEyes(landmarks,w,h);
+    if(eyes.length!==2||w<2||h<2)return result;
+    const pad=Math.max(...eyes.map(e=>e.radius))*Math.max(1.65,Math.min(3,Number(padding)||1.65));
+    // Protect the entire zoom strip, eyelids, pupil and rendered iris, including interpolation.
+    const top=Math.max(0,Math.floor(Math.min(...eyes.map(e=>Math.min(e.y-pad,...e.lid.map(p=>p.y))))-3));
+    const bottom=Math.min(h,Math.ceil(Math.max(...eyes.map(e=>Math.max(e.y+pad,...e.lid.map(p=>p.y))))+3));
+    let record=cached.get(landmarks);
+    const ctx=source.getContext("2d",{willReadFrequently:true});
+    if(!record||record.w!==w||record.h!==h||record.top!==top||record.bottom!==bottom){
+      const image=ctx.getImageData(0,0,w,h);
+      bfPhotoPolish(image,top,bottom);
+      record={w,h,top,bottom,image};cached.set(landmarks,record);
+    }
+    // Reapply fixed pixels only outside the eye zone. Idempotent for repeated previews
+    // and identical for the natural-eye comparison and the selected lens.
+    if(top>0)ctx.putImageData(record.image,0,0,0,0,w,top);
+    if(bottom<h)ctx.putImageData(record.image,0,0,0,bottom,w,h-bottom);
+  }catch(err){console.warn("Blue Frame presentation fallback",err);}
+  return result;
+};
+L.photoPolishVersion="1.0";
+})();
