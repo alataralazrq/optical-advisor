@@ -1628,3 +1628,204 @@ if(typeof document!=="undefined"&&document.getElementById){
 L.version="7.1-C";
 console.info("BLUE FRAME V71 | Simple camera + natural iris edges");
 })();
+
+// BLUE FRAME V72 | Single-pass photometric catalogue rendering
+(()=>{
+"use strict";
+const L=window.LensLibrary;
+if(!L||L.version!=="7.1-C"){
+ console.warn("V72 requires V71");return;
+}
+const previous=L.apply;
+const fittedCache=new WeakMap();
+const products=L.getAllProducts();
+const packed=Uint8Array.from(atob("RycdWjQoYTksXzkrWzYpgH+AgIB/gX+BgIGAgICAgIGAgICBf4F/f4GBgIB/f4CDf4GAXD4rZUgwZE4zXU80WE0xgICAgICAgIF/goCAgIGAf3+DfoCBg36AgH+Cf36CgH6BgoGBYkhDbFRPcV5ac2NhcmRhgIGBgn9/f4GAfoJ/foKCgX+BfoF/f4GAgIGDf3+Bf35+gYCAZFlUamZibnBvZ3BzYm10f4GBgoF9gX+Bf4J/gICBgoB+foJ+g4R+gIGBgn9+f4B+g3+BXjksaUQ0akc4X0A0XD0zf4F/gYB/gYCAgIF/gH+Af4CAf36Cf4F/f4GBgH+Af36Bgn+ARykfWDgtZ0xAa1NIZ1JIf4GBf4J+gIB+gn+BfYODfYN/f39/hX1+f3+DfoKAfn2Egn5/SiwiZUI0c1A/aEk5YEM0gn5/goB/gH6CgIF/f4CAgIGAgH+Cf4B/gH6CfoF/foCCf4F/SzQyWkdHXExMVUdIUkVGgH+BgYB/gX+Bf4CAgIGBgX+Af3+Cf4GAgIKEf399gIF/f4GASDoyZF5TcXRjaHJlY3BlgIF/gICBgYB+gH+BgIF/f4CAgYB/gIF/gIGAfoCCf35/gIJ/ZEc9ZkxCZEpAW0Y/Yk1IgICBf36Ag39+gIKAgICCgH9+gIF/gYKBfoCCf36Eh4F7fX+BbVFEbVJFZE9DWkxBWU9FgIGAgX+AgICAf4KAgYF/gYGAf3+BgX6Af4J/f4KCf39/gH+AbUc5akU3YD80Y0lDcFpSgX6Cf4J+gX9/gYN+gIGCfoF+gH9/gIN/fYKCgn9+hIN8f36Ae11Kel5Ldl9Pgmxhi3RngIF+gIF/gH+AgIGAgIF/gYJ/gH9+gICCfIOFhX19goJ9fH6CZEpDbVNLcVlQaFNLZFFJgIF9gYF+gIGAfoCAgX9/goF/foF+g4J+gH6DgH9+f35/hIGAbltXbV5aZ15gYV1jY2FlgX6AhHqBgn2DgH+AgH+Dgn2CgH2FfoGCf4GCgYCAgHyAgn+Fh2dLjWlPjGlPgmJMfWBMf4R8hIF/fIODf36AgYB/hn5/fn+DgIF/gIGAgn6AgIB+gIGBa19ibGRrZGJrW15qWV5qfoJ/gYCBgX6Cf3+AfYKAgYCAf39/g4R/f3+Df4F/f39/gIGAakg2b087cFE9dVY/fFxEgIGBgYB7hIGAfYF/gICCgX5/gIB/fn+Cf4B/gYKCgIB9gH+BfGRdhXBqfm1qb2JiaFxdfoKAgX+CfYJ+gn+AgIGAf4CCf4CAgYGCf4OCf32CgoB+f4OCdFJGeVlLeVtNfWNWiW5ggH+BgIF+gX+Bf4J/gX99goN/f3+Af4KAfH+Cg4J/gH9+foCAZ1RId2BQcmRaamNrZF5kf4GBgn1/gX6Efn6Bf4J/g3yAgnuDf36Af4GBgn2Agn5+f4CBQywkXE9AY29vX3uNWneIf4J/hIiAfHt/f4CAgoF6goOEhHt7f4CBg3yAf4SEe3+DfYJ/dXVtfH54en54e3pyenhvgIN6h4B7f36AhICAf314hIODhX58fX2DeneLhnuAg4aCd4GCSTgnVEcxYFk/YV9DXVtAfYZ/f4KAgICAf4B/f4R8goF/f399g4R9f4F9gIN+gIB/goF/T0A6aWddeoBwfYV4d4F3g315hoGCf31+f4N/fICEgn2Dfn99gn1/e4aBgXyBgn57g39/W09AZldCeXBVgH1dfn1dgH9/fH6Af4KFgX+AgH6CeYKBfoKCgoJ9gH+CfYF/gISAfH9/Uzw3WUM9XUVBX0hDYElEgYSEfYCAgoOCgH1/gYKAfH2Af4OEgX1/gYOIg314fXyGf35/X1peamVmdHN2dXZ6cXN3gH9+e4CDgoKAgYJ9gH6DeoCCgIKDe4J+f4CCfYCAgIF9goKBYz4zZ0Q3ZEQ4Y0M3Z0Y6fIKCgYB+f4GBgn1/fYSCgn5/gICAgIJ/foKBfnuEhYR7foGAXz0yYkAzY0IzX0AwWDstf3+BgYCAf4CBgX9/f3+BgX+Af4CBgIF/gH+BgX+Af4CAgIGAXDw3YEA5Zkc9ZUc7Y0M4f4CAgX+Af4GBgIB/f4GAgX+Af4CBgX9/f4GBf39/gYGAf36BXDwwXz4vYUEvXUAtWT4qf3+CgYCAf39/gYJ+f4CCf4CAf4CAgYJ+f4GAgICAgICAgYF/VzcwXj0zaUU5b0s7a0g4f3+DgH5/f36DgoJ+foGCf4CAfoCCgoJ+f4GBf4CAgICAgICAeVdIelpIdVZFYkk7X0c7gH+BgICAgH+AgYF/f4GCfoB+g39+gIJ/gIB+d36KiYx0fYF/a009Z0k6Wj0wWkA0gGphf4GBgYB+f4GAgIF/gYJ/fn+AgIJ/gIF/f3t6goSDgoODhH15dVdLdVdLclZLdltOln5zgIB/gX9/gH+AgIB/f4CAgICAgX+Bf4CAe4CCgYJ/goWEfnt/YkZKYkdMXENJUDk9WUNHgICBgX+AgYF/gX+AgYF/gH9/gIB/gYGAgH99gIGCgoSCfn5/Z0o9Ykg8VUE3X05IiHVvf4F+gYGAf3+BgICAg31/f4KCg4F+fn+Aen6Eg4KDf4KDhHx7Vzw0XD4yYUEyZkYzaEgzgIB/gYGAf36BgoN9gIKAfoCAf36BgYN9gX9/f36Bg4B9gIF/STg7STs9SkBBSkRGS0VIgH6Cgn9/f4CBgoJ+gX9+g4CAfoCBgoF/gICAf4CAgICAgYF/ZklEak5JclVQb1RQaFBLgICAf399goKAgIJ9gIF/f39/gIGBgYF+gn+BfnuEhn19f4CAZUg9ZUs9Yks7Wkc2TkAwf3+BgYB/f4GBgYB+f4CBgYCAf4CBgn9/f4GBgX9/f4CAgX9/bFxVdWVfeGlieGljdmhif39+goJ/gX9+gH+AfYKAgYN+gH9/gX6CgIGBgoB+gH9/gX+ATUxBSFVRPldeO1tpOVdmfoSBgIF+gYCCgICBf4R/f4GAg3yBgIGAgIB/f4GBg4F9foCBSzUkVT4sXUYyYEgyX0YwgICAg35/g3uEgYCAf4N/fX6CgX2AgICAf4KAfn+BgX9/gIGAUjcsWTwvX0MzYUU1X0U2gYF/f36Ag4B/gIGAgYKDfoB/goCAgH+BgIGCgH+Af4GAgICAX2RcaG9laHFoXWhgUl1Vf4GAfoKBfoF+g39+f3+CgH+CgH5/gX5+fn+ChHx+f4WAgH5/XUM+Zk1HbVNLblVNbVVNgIGDf4B/gIGAgYGBgIGCfYKBgH9/f4KBgIGAf4GBgH+AfoGBYVROYVVOX1NLXVFJX1NLgYJ+gYGBf4F/f3+AgICAgICBf4B/gYB/f4CBfX+EhX1+gX9/gHRshHtxh4B4i4eAhIN8goGBfoCBgH5/goB+gH9/foJ/gX6CgX5+gIB/g35/f4GCf4J9VUo4X1VAZV1HZmFIZWFIf4F/gn5+goCBf4F/f36Bgn+AgH9/gYJ/gX+Agn5/gYCAgYKARjs3Rjs4RDs4Qjk2QTs3gH+Dfn+AgYGAgX2AgICDf4F/fn+CgIGAgX9/f36AgoF/foGBVUUtWEcuWUkuXEwxXlA1foGAgn+AgYCCfn+Af4CCgH6BgX+BgoB/gH+AgH6Cgn6AgYJ9bFlFb1xFcF1FbltFa1lDgX6CgH9/gH+AgYGAgoB/f3+AgYCAgYGAf4J/f3+AgX+BgYCATjQxTzcyTzcyUTk1WUI+foKCf39/gICAgYGBgIGAgIB+gYKAfIGBgH98e4aBgoV9fYKAf2VQgGZRfmRPemJNeGFPgIOAfX+BgoJ/gX6BgIGAf4F/gn9/gH6AgIOBfoGAgH6AgH+BUTUqZUY0dFI9dlI+b005foB8goGCg3mEfX6CgICCgoF9hHyEf36BgXyCg32Bg31+gnyCRjs4TUZBUE1GTUxGTExGgXyDfn6Cfn6AhId9f36BfoR+fn+FfX2Af4GAfoGCfn+Bg4B+Pi8qUEA5Y1RLaFtSZVlRfXyBgIF+foCBg318fn19hH1/gX2CgH+BfoKCgICBgX5/gX6ARCkkUTEqXDkxY0E3ZEA1foN+gn6BfoF+f36BfYN+gIKEfICBfn+Af3x/g3+Ee4KEf4V+PCoaSDUdTz8hVEgnUkknf4J/fYCEgX5+goCAf4F6e4OLg3p9gX+AgH5+fYKDhHt/g35/XUM3YEk/YlFIXFBLV1FNgH14eYyMh3t8fH+Af356gYOGg398foF/foKAf4OBhH59foF+VDInVjYpVTcqUTUoSzIngoB+eoKIhn16gX+Agn6BgX+Dgn5+goF/gICCgn6BgH5+goJ/QCMeSiwhVDUmXT0sYEEtf4CAgH6Fg3x+gYCCf4F+fH+Lg3p7h3yBf4J+fH+Ig3x9hX2APCUgTjYwXUQ8Y0tDYkxEgIB/foCDgH2CgnyCf36Cf36DgH6Cg35/gIGAfn6CgX6Bgn9/MRwWRy4jWTwuYUMxYUQxgYKAfn9/gIGAgX6BgIOAfn+AgX+Ag36BgIGCfn+BfoCBgYJ+LR4ZSzYvX0pAaVdLaFhOgYF/fn1/g36BgYGAgX1+foCAgoCAgYN8f4F+fn+CgIF+g4J9PjIyT0ZFU1VdU1poUFhmgH+Af4B+gIGAgYN+gYF/gIF/foJ/gYJ+gIF+gYCBfn+BgYCAUT46XEU9YEc9ZEY6ZEY6f4J+gn9/f4GAgH6Cf4J/gICCgoB+gn+AgIGBgX9/gYB+gYF/QiIfUSwnXDcwYj0zZD81gIB/f4CDgICAgICAgIB/f4GCgH+Bgn6AgIF/f4J/gX6BgIJ/MRcTQB8ZSygeWDIiWjUjf4GAgIGBgX+AgH+AfYSAf3+Bg39/gICAgIKAf3+Ag3+Ag4B+MRoVSy8kZkk2bVA7aU04f4N/foKAf4J9gYGAf4GBfoB/gYJ/goKAf4V+gYGAf4SAg4V9WDYsaEEzeU89fVVBe1VCgH9+f4GCgn6Agn2Bf4N/fYKCgnt/g4J/gH9/f36EhH1/gIKAZ0w9eFhFg2FOhWhVhmxZgH9/f4KAgoB+fIV+f36BgYCAgX6BfoN+fn2EgoGAfn+Bfod9XEE6cFJGfl5ShGdZiW1fgH9/fYGCgX+BgX2AgX5/fYKBgoF9g4B/gH2CfoGBgYB/goJ+U0ZHX1VUYllZW1VVVlJSgH98hH+DgYF5hICAf4B/gYCBf36BgoJ/gYF+fYF+gH6BgYGARjk4YFVScWVjdGlob2dngH59gICCgn+CgoF+gH9+fYOBgnyCgYN9gH9/foCEf32CgX5/ST46WVFKYmFXY2VbZGlef3+AfYCEgn9/goR9gICAgH6CgYB+goCBgH9/gIKBgICBgYB/RjgsUkY1YlhCZmBIaGVLf4F+fYGCg398g4KAgIF/foCCgX9/goN+gH9/fYGCgn99foCAUDo1Zk9IdWNbfG5jeG1jgYB/gH6Bg4CAfn+BgIKAfoGCgX6AgXuCf4KAf4CCf4F+gn+A"),c=>c.charCodeAt(0));
+const stride=51;
+if(products.length!==80||packed.length!==products.length*stride)return;
+const profiles=new Map(products.map((p,i)=>[p.id,packed.subarray(i*stride,(i+1)*stride)]));
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
+const lum=(d,i)=>.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];
+const median=a=>a.length?a.sort((x,y)=>x-y)[Math.floor(a.length/2)]:0;
+const mix=(x,y,t)=>x+(y-x)*t;
+function inside(x,y,p){
+ let hit=false;
+ for(let i=0,j=p.length-1;i<p.length;j=i++){
+  const a=p[i],b=p[j];
+  if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)hit=!hit;
+ }
+ return hit;
+}
+function dist(x,y,p){
+ let d=Infinity;
+ for(let i=0;i<p.length;i++){
+  const a=p[i],b=p[(i+1)%p.length],u=b.x-a.x,v=b.y-a.y;
+  const t=clamp(((x-a.x)*u+(y-a.y)*v)/(u*u+v*v||1));
+  d=Math.min(d,Math.hypot(x-a.x-u*t,y-a.y-v*t));
+ }
+ return d;
+}
+function measure(e,read){
+ const [a,b,c,d]=e.ring;
+ let ux=(a.x-c.x)/2,uy=(a.y-c.y)/2;
+ let vx=(b.x-d.x)/2,vy=(b.y-d.y)/2;
+ if(ux<0){ux=-ux;uy=-uy}
+ if(vy<0){vx=-vx;vy=-vy}
+ if(Math.abs(ux*vy-uy*vx)<e.radius*e.radius*.3){
+  ux=e.radius;uy=0;vx=0;vy=e.radius;
+ }
+ const x=e.x*.8+e.ring.reduce((s,p)=>s+p.x,0)*.05;
+ const y=e.y*.8+e.ring.reduce((s,p)=>s+p.y,0)*.05;
+ const point=(u,v)=>[x+ux*u+vx*v,y+uy*u+vy*v];
+ const rays=[-.49,-.25,0,.25,.49].flatMap(t=>[
+  [Math.cos(t),Math.sin(t)],[-Math.cos(t),Math.sin(t)]
+ ]);
+ function score(dx,dy,s){
+  let left=[],right=[];
+  for(const [u,v] of rays){
+   const p=point(dx+u*(s-.07),dy+v*(s-.07));
+   const q=point(dx+u*(s+.07),dy+v*(s+.07));
+   if(!inside(...p,e.lid)||!inside(...q,e.lid)||
+      dist(...q,e.lid)<.5)continue;
+   const edge=clamp(read(...q)-read(...p),-20,100);
+   (u<0?left:right).push(edge);
+  }
+  if(left.length<2||right.length<2)return -Infinity;
+  const avg=a=>a.sort((x,y)=>y-x).slice(0,Math.max(2,Math.ceil(a.length*.75))).reduce((s,x,i,arr)=>s+x/arr.length,0);
+  const l=avg(left),r=avg(right);
+  if(Math.min(l,r)<8)return -Infinity;
+  return Math.min(l,r)*.65+(l+r)*.175-8*(Math.abs(dx)+Math.abs(dy))-5*Math.abs(1-s);
+ }
+ let best={dx:0,dy:0,s:.97,value:score(0,0,.97)};
+ for(let dx=-.24;dx<=.241;dx+=.06)
+ for(let dy=-.18;dy<=.181;dy+=.06)
+ for(let s=.68;s<=1.081;s+=.04){
+  const value=score(dx,dy,s);
+  if(value>best.value)best={dx,dy,s,value};
+ }
+ if(!Number.isFinite(best.value)||best.value<13)best={dx:0,dy:0,s:.96};
+ const center=point(best.dx,best.dy),k=Math.min(1.015,best.s*.985);
+ ux*=k;uy*=k;vx*=k;vy*=k;
+ return {x:center[0],y:center[1],ux,uy,vx,vy,det:ux*vy-uy*vx,lid:e.lid,R:e.radius*k,originalX:e.x,originalY:e.y,originalR:e.radius};
+}
+
+function paint(ctx,e,p,s,cache,index){
+ const w=ctx.canvas.width,h=ctx.canvas.height;
+ // Read a small region, not the complete portrait.
+ const m=Math.ceil(e.radius*1.55+4);
+ const x0=Math.max(0,Math.floor(e.x-m)),y0=Math.max(0,Math.floor(e.y-m));
+ const W=Math.min(w,Math.ceil(e.x+m))-x0,H=Math.min(h,Math.ceil(e.y+m))-y0;
+ if(W<3||H<3)return false;
+ const im=ctx.getImageData(x0,y0,W,H),out=im.data,src=new Uint8ClampedArray(out);
+ const ls=new Float32Array(W*H);
+ for(let k=0;k<ls.length;k++)ls[k]=lum(src,k*4);
+ function read(X,Y){
+  const x=clamp(X-x0-.5,0,W-1),y=clamp(Y-y0-.5,0,H-1);
+  const ix=Math.floor(x),iy=Math.floor(y),tx=x-ix,ty=y-iy;
+  const j=Math.min(ix+1,W-1),k=Math.min(iy+1,H-1);
+  return mix(mix(ls[iy*W+ix],ls[iy*W+j],tx),mix(ls[k*W+ix],ls[k*W+j],tx),ty);
+ }
+ const g=cache[index]||(cache[index]=measure(e,read));
+ if(!Number.isFinite(g.det)||Math.abs(g.det)<1)return false;
+ const pixels=[],iris=[],core=[],outer=[];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const X=x+x0+.5,Y=y+y0+.5,dx=X-g.x,dy=Y-g.y;
+  const u=(dx*g.vy-dy*g.vx)/g.det,v=(dy*g.ux-dx*g.uy)/g.det,r=Math.hypot(u,v);
+  if(r>=1||!inside(X,Y,e.lid))continue;
+  const d=dist(X,Y,e.lid),k=y*W+x,l=ls[k];
+  pixels.push({x,y,X,Y,k,u,v,r,d,l});
+  if(r>.50&&r<.79&&d>g.R*.09)iris.push(l);
+  if(r<.22)core.push(l);
+  if(r>.82&&r<.94&&d>g.R*.10)outer.push(l);
+ }
+ if(pixels.length<10)return true;
+ const base=Math.max(18,median(iris)||median(outer)||40),dark=median(core);
+ // Detect pupil radius from visible side arcs; do not infer colored pupil.
+ let pr=.30;
+ if(base>dark+7){
+  for(let r=.26;r<=.53;r+=.035){
+   const a=pixels.filter(q=>Math.abs(q.r-r)<.035&&Math.abs(q.v)<.50&&q.d>g.R*.045).map(q=>q.l);
+   if(a.length>=3&&median(a)<dark+(base-dark)*.43)pr=r;
+   else if(r>.33)break;
+  }
+ }else pr=.40;
+ pr=clamp(pr,.28,.53);
+ const catalogL=Math.max(25,lum(p,6));
+ const adapt=clamp(.94+.06*Math.sqrt(base/catalogL),.93,1.10);
+ // Light lens colors require modestly greater coverage on dark irises.
+ const opacity=clamp(s*(1.14+.12*smooth(8,66,catalogL-base)),0,.94);
+ // Actual sampled edge strength, not a uniform artificial limbal stripe.
+ const edgeContrast=clamp((lum(p,9)-lum(p,12))/Math.max(25,catalogL),0,.35);
+ const fadeWidth=clamp(Math.max(2.5/g.R,.15+edgeContrast*.10),.15,.32);
+ for(const q of pixels){
+  const {x,y,X,Y,k,u,v,r,d,l}=q,i=k*4;
+  const originalCore=Math.hypot(X-e.x,Y-e.y)/e.radius;
+  const inner=smooth(pr+.012,pr+.14,r)*smooth(.25,.38,originalCore);
+  const outerMask=1-smooth(1-fadeWidth,1,r);
+  const lid=smooth(.22,Math.max(.9,g.R*.071),d);
+  const bright=1-smooth(Math.max(120,base*1.65),Math.max(177,base*2.25),l);
+  // Protect dark eyelashes, pupil fragments and creases under both lids.
+  const lash=1-(1-smooth(.20,.70,l/base))*(1-smooth(g.R*.06,g.R*.20,d))*.94;
+  const pupilDark=1-(1-smooth(dark+2,Math.max(dark+7,base*.65),l))*(1-smooth(pr+.04,pr+.23,r));
+  const alpha=opacity*inner*outerMask*lid*bright*lash*pupilDark;
+  if(alpha<.004)continue;
+  const rr=clamp((r-.42)/.51)*4,a=Math.floor(rr),b=Math.min(4,a+1),f=rr-a;
+  const theta=Math.atan2(v,u);
+  // Original catalogue angular detail, de-trended to avoid copying model lighting.
+  const at=(Math.cos(theta)+1)*.5*11,ai=Math.floor(at),aj=Math.min(11,ai+1),af=at-ai;
+  const rt=clamp((r-.43)/.45)*2,ri=Math.floor(rt),rj=Math.min(2,ri+1);
+  const tex=mix(mix(p[15+ri*12+ai],p[15+ri*12+aj],af),mix(p[15+rj*12+ai],p[15+rj*12+aj],af),rt-ri)-128;
+  // Maintain customer iris fibers and real corneal light / shadow.
+  const local=(read(X-1,Y)+read(X+1,Y)+read(X,Y-1)+read(X,Y+1))*.25;
+  const detail=clamp((l-local)*.76,-18,18);
+  const shade=clamp(Math.pow(Math.max(1,local)/base,.46),.42,1.35);
+  const light=shade*adapt;
+  const phase=(p[0]+p[7]*.37)*.11;
+  const fiber=(Math.sin(39*theta+8*r+phase)+.45*Math.sin(67*theta-6*r-phase)+.25*Math.sin(19*theta+12*r))* (1.5+2.4*smooth(65,120,catalogL));
+  const texture=(tex*.72+fiber)*smooth(pr+.08,.61,r)*(1-smooth(.83,.99,r));
+  let cr=mix(p[a*3],p[b*3],f)*light+detail+texture;
+  let cg=mix(p[a*3+1],p[b*3+1],f)*light+detail+texture;
+  let cb=mix(p[a*3+2],p[b*3+2],f)*light+detail+texture;
+  // Keep the original natural limbus rather than darken it with a second ring.
+  const tl=.2126*cr+.7152*cg+.0722*cb;
+  const relax=smooth(.67,.94,r)*smooth(3,25,l-tl)*(.88-.16*edgeContrast);
+  const limit=Math.max(0,(l-tl)*relax);
+  const color=[cr+limit,cg+limit,cb+limit];
+  // Single composite, in perceptual luminance with chroma following the profile.
+  // Linear-light luma mixing prevents muddy or black artificial borders.
+  const tLum=clamp(.2126*color[0]+.7152*color[1]+.0722*color[2],0,255);
+  const Ynew=Math.sqrt((1-alpha)*l*l+alpha*tLum*tLum);
+  const chromaAlpha=clamp(alpha*(1+.07*smooth(8,55,catalogL-base)));
+  for(let c=0;c<3;c++){
+   const chroma=mix(src[i+c]-l,color[c]-tLum,chromaAlpha);
+   out[i+c]=Math.round(clamp(Ynew+chroma,0,255));
+  }
+ }
+ ctx.putImageData(im,x0,y0);
+ return true;
+}
+L.apply=function(canvas,original,landmarks,product,strength=.72){
+ if(!canvas||!original||!product||!landmarks||canvas===original)return previous.call(L,canvas,original,landmarks,product,strength);
+ const p=profiles.get(product.id),eyes=L.getEyes(landmarks,canvas.width,canvas.height);
+ if(!p||eyes.length!==2)return false;
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});
+ try{
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(original,0,0,canvas.width,canvas.height);
+  const s=Number.isFinite(+strength)?clamp(+strength):.72;
+  let records=fittedCache.get(original);
+  if(!records){records=new WeakMap();fittedCache.set(original,records);}
+  let record=records.get(landmarks);
+  if(!record||record.w!==canvas.width||record.h!==canvas.height){
+   record={w:canvas.width,h:canvas.height,fit:[]};records.set(landmarks,record);
+  }
+  return !s||eyes.map((e,i)=>paint(ctx,e,p,s,record.fit,i)).every(Boolean);
+ }catch(err){
+  console.warn("V72 render fallback",err);
+  return previous.call(L,canvas,original,landmarks,product,strength);
+ }
+};
+L.version="7.2-C";
+L.catalogProfiles72=profiles.size;
+console.info("BLUE FRAME V72 | "+profiles.size+" catalogue profiles | single-pass blending");
+})();
