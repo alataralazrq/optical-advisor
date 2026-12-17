@@ -2507,3 +2507,147 @@ console.info(
 );
 
 })();
+// BLUE FRAME V6.6-C | Catalog color fidelity and natural iris
+(()=>{
+"use strict";
+const L=window.LensLibrary;
+if(!L||L.version!=="6.5-C"){console.warn("V6.6 needs V6.5-C");return}
+const fallback=L.apply;
+const data=Uint8Array.from(atob("QCQbVzMoYDosXTksWjUpgIGAgIF/WD4sZEsyY1E1XFI1Vk8vgICBf4J+XUZBaVNOb15bcWRib2Ngf4KAf3+BYlRQaGFda25uYm5zWWt0gIJ/gH+AWjcraEQ1aUg5XkA1Wz0zgIB/f4GAQykfVzkuZ05Da1ZLZlNIf4CBf4GAQyoiYUE0c1JBZkk6XkM0gICAf4J/RS8rWkdGXk9OVklJUUZFf4GAf4F/QzAqY1tScnZmaHRoYHFlgX+AgX+AY0c9ZUxCZEtBW0hCXUtFgYB/gX+AbVJFbVNHZFFEWk1DWU9FgICBfoGAbEg6aUU4Xz80ZE5IbFVNgX+AgICAdlpJdVxKcl1OgWxhg25igYCBgH6BY0pDblVMcltSaFRLZVJJgYB/gIGAb11ZbmBdZ2FjYWBlYmNnf4N/fYKAhWdMjWpRjGpRgWNOfWBMgIJ+foKAa19ibmZtZGRuW2FuV2BugIGAfoCBaUk3b1A8cVM/d1lDfF1HgIN9gn2CeWJbhnJsf29sb2NjaF1dgYCBfoCAclJGeVpMel1OgGhah21fgIGBfoCBYko1eFtBcGJUZWd8Vl1ugYJ8f4KATC0fZlI6aXJwW4KZT3WPgICGfXyAcnJqfoJ6eoF5bnVuZ3BofYKBg3yBQC8gT0EtYFo/ZGJEX18/gn2BgICARzUwZGBZdnxveIJ3b31yfoSAf39/X1RIaFtHfHZagoJhf4FdfX6BgIOBTzgzV0E8XkZBYElFX0hDgoB+gYR7Xl1jZmVmcnN3cnZ6bHF2fn6CgYCBYz80ZkQ4Y0Q5Y0Q4ZkY6f4J+gYF/Xz40YkE0Y0M1X0EyVzstf4J/gICAXD04YEE6ZUc+ZUg8YUI4gIF/f4GAWz4yXj8xYEIxXUEvWD4qf4GAf4CBVjgxXT40aEY6bkw9aUg3f4GAfoJ/eFlKeVxKdFhHYkw9W0c7gYB+hH2Bak4+Zko7Wj8yWkE0hG9ngn2AgYF/dVhMdFhMcldMdVpOmYN4f4CAgYB/X0dKX0hMWkRKTjo+V0NHgYB+gYCAZ0w/Ykk+V0M5Xk1Hj312f3+CgoB+Vz01XD8zYUI0Zkc0aEkzgn6Af4CBSTk8SDw+SUFCSUVHSUZJf4F/f4J/Z0tGa1BLclZScFZSZlBKgX9+gYF/ZUo+ZU0+Yk08Wkk3TD8ufoN/f4J/bV1XdmdheWtkemxmdmljgICAgICAUUg4TFRNQVdcPl1sOVNigH+AgIGATDYmVT8uXkc0YUk0XkUwgH+Af4CBUjkuWj4xYEU1Ykc3X0Y3gIF+gX+AYWZeanFoaXNqXmpiTlxUgICBf3+BXkZAZ09JblVNb1dPbVZNgH6BgX+BY1ZQY1dQYVVNX1NLYFRMgICCf3+BgXZuhX10h4J7i4mDgYJ9gX2BgIGAV0w7YVdDZl9JaGNKZWNIgIJ+gICBRz04Rzw6RTw5Qzs3Qjw4f4GAf4GAVkcvWUkwWkswXU4yX1I1f4GAgIJ+bVpHcF1HcV9Hb11Ga1lDgIB/gIGATzYyUDgzUDgzUTo2WUNAgIB/g32Bf2ZSgGdTfmVRe2RPd2FPgX9/gX+AUjcsZUc2dFM+dlQ/bUw4f4F+gIN+Rz06TkhDUE9ITU9ISk5Gf4CDfIN/QDEsUkI7ZVZNal1UZVpRgX9/foKARSsmUTIsWzozY0I4Y0A2gX+EfIGAPiwdSTcgUEAjVUopUEsngXeJeoB/WkM4XUlAYFJLW1JNVFJQgHmJgXuAUzMpVjcrVTgrUjYqSjMof36Gf36AQCYgSi4kVDcoXD8uX0IvgHmJeoF+PSgjTzgzXUY+Y01GYk1Gf3+CfoR9Mx8YSDAlWj4wYkUzYUUyg32AgIF/LyEcTTkyYExDallOaFpQgnyAgYGAQTMwU0hEU1ljUF5xTFlrgX+AgICBUkA7XEY+YEc+ZEc7Y0Y7gX+AgX+AQiQhUS4pXDkyYj41ZEA2gH6Cf4J/MBkVPyEaSiofVzMjWTYkgICAgYB/MhwXSzEmZ0o4bVE9aEw3f3+BgoB/WDguZ0I1eFE/fVZDelVDgH2Cf4GAZk0+d1lHg2JPhWlWhGxZf4CBf36CXEM8cFRIfmBUg2haiW9ggnuDgYB/VEhJYFdWY1tcXFdYVVNVgH+Bf4CARjo5YVdUcWdlc2xrbGhofn6DfoR/SkA8WVNMYmNaY2heYmthf3+BgYB/SDovVEg3Y1pEaGJJaGZKgH6CgX+ATzo1ZlNKdWlfenRnb21igX6BgX+A"),c=>c.charCodeAt(0));
+if(data.length!==L.getAllProducts().length*21)return;
+const profiles=new Map(L.getAllProducts().map((p,i)=>[p.id,data.subarray(i*21,i*21+21)]));
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const smooth=(a,b,v)=>{const t=cl((v-a)/(b-a));return t*t*(3-2*t)};
+const lum=(d,i)=>.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];
+const median=a=>a.length?a.sort((x,y)=>x-y)[Math.floor(a.length/2)]:0;
+function geom(e){
+ const [a,b,c,d]=e.ring;
+ let ux=(a.x-c.x)/2,uy=(a.y-c.y)/2,vx=(b.x-d.x)/2,vy=(b.y-d.y)/2;
+ if(ux<0){ux=-ux;uy=-uy}if(vy<0){vx=-vx;vy=-vy}
+ if(Math.abs(ux*vy-uy*vx)<e.radius*e.radius*.3){ux=e.radius;uy=0;vx=0;vy=e.radius}
+ return {x:e.x*.8+.05*e.ring.reduce((s,p)=>s+p.x,0),y:e.y*.8+.05*e.ring.reduce((s,p)=>s+p.y,0),ux,uy,vx,vy};
+}
+function inside(x,y,p){
+ let yes=false;
+ for(let i=0,j=p.length-1;i<p.length;j=i++){
+  const a=p[i],b=p[j];
+  if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)yes=!yes;
+ }
+ return yes;
+}
+function distance(x,y,p){
+ let d=Infinity;
+ for(let i=0;i<p.length;i++){
+  const a=p[i],b=p[(i+1)%p.length],u=b.x-a.x,v=b.y-a.y;
+  const t=cl(((x-a.x)*u+(y-a.y)*v)/(u*u+v*v||1));
+  d=Math.min(d,Math.hypot(x-a.x-u*t,y-a.y-v*t));
+ }
+ return d;
+}
+function fit(g,e,src,W,H,x0,y0){
+ const read=(x,y)=>lum(src,(cl(Math.floor(y-y0),0,H-1)*W+cl(Math.floor(x-x0),0,W-1))*4);
+ const hits=[[],[]];
+ for(let k=0;k<18;k++){
+  const t=k*Math.PI/9,c=Math.cos(t),s=Math.sin(t);
+  if(Math.abs(c)<.65)continue;
+  const dx=g.ux*c+g.vx*s,dy=g.uy*c+g.vy*s;
+  let best=0,at=1;
+  for(let r=.86;r<=1.12;r+=.035){
+   const x=g.x+dx*(r+.065),y=g.y+dy*(r+.065);
+   if(!inside(x,y,e.lid)||distance(x,y,e.lid)<.5)continue;
+   const v=read(x,y)-read(g.x+dx*(r-.065),g.y+dy*(r-.065));
+   if(v>best){best=v;at=r}
+  }
+  if(best>Math.max(12,read(g.x+dx*.7,g.y+dy*.7)*.2))hits[c>0?1:0].push(at);
+ }
+ let s=1;
+ if(hits[0].length>=2&&hits[1].length>=2){
+  const a=median(hits[0]),b=median(hits[1]);
+  if(Math.abs(a-b)<.12)s=cl((a+b)/2,.95,1.02);
+ }
+ g.ux*=s;g.uy*=s;g.vx*=s;g.vy*=s;
+ g.det=g.ux*g.vy-g.uy*g.vx;
+}
+function paint(ctx,e,p,strength){
+ const R=e.radius,g=geom(e),w=ctx.canvas.width,h=ctx.canvas.height;
+ const x0=Math.max(0,Math.floor(g.x-Math.abs(g.ux)*1.15-Math.abs(g.vx)*1.15-2));
+ const y0=Math.max(0,Math.floor(g.y-Math.abs(g.uy)*1.15-Math.abs(g.vy)*1.15-2));
+ const W=Math.min(w,Math.ceil(g.x+Math.abs(g.ux)*1.15+Math.abs(g.vx)*1.15+2))-x0;
+ const H=Math.min(h,Math.ceil(g.y+Math.abs(g.uy)*1.15+Math.abs(g.vy)*1.15+2))-y0;
+ if(W<1||H<1)return false;
+ const im=ctx.getImageData(x0,y0,W,H),out=im.data,src=new Uint8ClampedArray(out);
+ fit(g,e,src,W,H,x0,y0);
+ const pixels=[],iris=[],core=[];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const X=x0+x+.5,Y=y0+y+.5,dx=X-g.x,dy=Y-g.y;
+  const u=(dx*g.vy-dy*g.vx)/g.det,v=(dy*g.ux-dx*g.uy)/g.det,r=Math.hypot(u,v);
+  if(r>=1||!inside(X,Y,e.lid))continue;
+  const i=(y*W+x)*4,l=lum(src,i),d=distance(X,Y,e.lid);
+  pixels.push({x,y,i,u,v,r,l,d});
+  if(r<.20)core.push(l);
+  if(r>.52&&r<.84&&d>R*.10)iris.push(l);
+ }
+ if(pixels.length<10)return true;
+ const base=Math.max(18,median(iris)||45),dark=median(core);
+ let pr=.31;
+ if(base>dark+7){
+  for(let r=.25;r<=.52;r+=.04){
+   const a=pixels.filter(q=>Math.abs(q.r-r)<.04&&Math.abs(q.v)<.6).map(q=>q.l);
+   if(a.length>=3&&median(a)<dark+(base-dark)*.45)pr=r;
+   else if(r>.32)break;
+  }
+ }else pr=.41;
+ pr=cl(pr,.28,.52);
+ const opacity=cl(strength*1.12,0,.96);
+ const catalogL=Math.max(25,lum(p,6));
+ const adapt=cl(.93+.10*Math.sqrt(base/catalogL),.91,1.08);
+ for(const q of pixels){
+  const {x,y,i,u,v,r,l,d}=q;
+  const inner=smooth(pr+.015,pr+.125,r);
+  const outer=1-smooth(.88,1,r);
+  const lid=smooth(.22,Math.max(.75,R*(v<0?.085:.07)),d);
+  const highlight=1-smooth(Math.max(125,base*1.8),Math.max(195,base*2.5),l);
+  const shadow=1-.84*(1-smooth(.20,.78,l/base))*(1-smooth(R*.06,R*.22,d));
+  const alpha=opacity*inner*outer*lid*highlight*shadow;
+  if(alpha<.003)continue;
+  const rr=cl((r-pr)/(1-pr))*4,a=Math.floor(rr),b=Math.min(4,a+1),f=rr-a;
+  const angle=cl((Math.atan2(Math.abs(v),u)-Math.PI*.1)/(Math.PI*.8))*5;
+  const k=Math.floor(angle),t=angle-k;
+  const texture=p[15+k]*(1-t)+p[15+Math.min(5,k+1)]*t-128;
+  let sum=0,n=0;
+  for(let yy=Math.max(0,y-1);yy<=Math.min(H-1,y+1);yy++)
+   for(let xx=Math.max(0,x-1);xx<=Math.min(W-1,x+1);xx++){
+    sum+=lum(src,(yy*W+xx)*4);n++;
+   }
+  const grain=cl((l-sum/Math.max(1,n))*.92,-24,24);
+  const shade=cl(Math.pow(l/base,.38),.49,1.25);
+  const radialDetail=smooth(.37,.54,r)*(1-smooth(.82,.97,r));
+  const theta=Math.atan2(v,u);
+  const fiber=(Math.sin(41*theta+7*r)+.45*Math.sin(73*theta-4*r))*2.8;
+  for(let c=0;c<3;c++){
+   let target=(p[a*3+c]*(1-f)+p[b*3+c]*f)*shade*adapt;
+   target+=grain+(texture*.90+fiber)*radialDetail;
+   out[i+c]=Math.round(src[i+c]+(cl(target,0,255)-src[i+c])*alpha);
+  }
+ }
+ ctx.putImageData(im,x0,y0);return true;
+}
+L.apply=function(canvas,original,landmarks,product,strength=.72){
+ if(!canvas||!original||!product||!landmarks)return false;
+ const p=profiles.get(product.id),eyes=L.getEyes(landmarks,canvas.width,canvas.height);
+ if(!p||eyes.length!==2||canvas===original)return fallback.call(L,canvas,original,landmarks,product,strength);
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});
+ try{
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(original,0,0,canvas.width,canvas.height);
+  const s=Number.isFinite(+strength)?cl(+strength):.72;
+  return !s||eyes.map(e=>paint(ctx,e,p,s)).every(Boolean);
+ }catch(error){
+  console.warn("V6.6 natural render:",error);
+  return fallback.call(L,canvas,original,landmarks,product,strength);
+ }
+};
+L.version="6.6-C";
+L.catalogProfiles66=profiles.size;
+console.info("BLUE FRAME V6.6-C | "+profiles.size+" calibrated profiles");
+})();
