@@ -1803,9 +1803,15 @@ function paint(ctx,e,p,s,cache,index){
   const subtleLight=naturalMix*.65*smooth(6,55,tLum-l);
   const Ynew=mix(photometric,mix(l,tLum,alpha),subtleLight);
   const chromaAlpha=clamp(alpha*(1+.07*smooth(8,55,catalogL-base))*(1-.08*naturalMix));
+  // Keep the approved pixel composite; gently reduce its delta from the real
+  // iris only in natural mode, especially for light/cool catalogue profiles.
+  const lift=smooth(6,65,tLum-l);
+  const cool=smooth(2,28,Math.max(0,color[2]-color[0],color[1]-color[0]));
+  const naturalAttenuation=naturalMix*(.06+.15*lift+.06*cool);
   for(let c=0;c<3;c++){
    const chroma=mix(src[i+c]-l,color[c]-tLum,chromaAlpha);
-   out[i+c]=Math.round(clamp(Ynew+chroma,0,255));
+   const rendered=clamp(Ynew+chroma,0,255);
+   out[i+c]=Math.round(mix(rendered,src[i+c],naturalAttenuation));
   }
  }
  ctx.putImageData(im,x0,y0);
