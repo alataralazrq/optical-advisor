@@ -1711,7 +1711,7 @@ function measure(e,read){
  return {x:center[0],y:center[1],ux,uy,vx,vy,det:ux*vy-uy*vx,lid:e.lid,R:e.radius*k,originalX:e.x,originalY:e.y,originalR:e.radius};
 }
 
-function paint(ctx,e,p,s,cache,index){
+function paint(ctx,e,p,s,cache,index,blueHint=0){
  const w=ctx.canvas.width,h=ctx.canvas.height;
  // Read a small region, not the complete portrait.
  const m=Math.ceil(e.radius*1.55+4);
@@ -1807,7 +1807,8 @@ function paint(ctx,e,p,s,cache,index){
   // iris only in natural mode, especially for light/cool catalogue profiles.
   const lift=smooth(6,65,tLum-l);
   const cool=smooth(2,28,Math.max(0,color[2]-color[0],color[1]-color[0]));
-  const naturalAttenuation=naturalMix*(.06+.15*lift+.06*cool);
+  const blueTint=Math.max(smooth(5,35,color[2]-color[0]),blueHint);
+  const naturalAttenuation=naturalMix*(.06+.15*lift+.06*cool+.12*blueTint*(.45+.55*lift));
   for(let c=0;c<3;c++){
    const chroma=mix(src[i+c]-l,color[c]-tLum,chromaAlpha);
    const rendered=clamp(Ynew+chroma,0,255);
@@ -1832,7 +1833,9 @@ L.apply=function(canvas,original,landmarks,product,strength=.72){
   if(!record||record.w!==canvas.width||record.h!==canvas.height){
    record={w:canvas.width,h:canvas.height,fit:[]};records.set(landmarks,record);
   }
-  return !s||eyes.map((e,i)=>paint(ctx,e,p,s,record.fit,i)).every(Boolean);
+  const hex=String(product.color||'');
+  const blueHint=/^#[0-9a-f]{6}$/i.test(hex)?smooth(8,48,parseInt(hex.slice(5,7),16)-parseInt(hex.slice(1,3),16)):0;
+  return !s||eyes.map((e,i)=>paint(ctx,e,p,s,record.fit,i,blueHint)).every(Boolean);
  }catch(err){
   console.warn("V72 render fallback",err);
   return previous.call(L,canvas,original,landmarks,product,strength);
@@ -1916,7 +1919,7 @@ L.createEyePreview=function(source,target,landmarks,padding=1.65){
   return result;
 };
 L.photoPolishVersion="1.0";
-L.naturalToneVersion="1.0";
+L.naturalToneVersion="1.1";
 })();
 
 // Blue Frame: selected contact color follows the brand identity without changing lens profiles.
@@ -1926,9 +1929,12 @@ function install(){
  if(document.getElementById("bf54-contact-style"))return;
  const st=document.createElement("style");st.id="bf54-contact-style";
  st.textContent=`
- #contactExperience #contactTryon .p52-color.active{border-color:#2261bc!important;background:#e9f2ff!important}
+ #contactExperience .p52-color.active,#contactExperience #contactTryon .p52-color.active{border-color:#2261bc!important;background:#e9f2ff!important}
  #contactExperience #contactTryon #contactSelected{background:linear-gradient(115deg,#123b83,#0b548d)!important;color:#fff!important}
- #contactExperience #contactTryon #effectLevels .selected{background:#153f82!important;color:#fff!important;border-color:#153f82!important}
+ #contactExperience .bf42-levels{background:#e2ecfa!important}
+ #contactExperience .bf42-levels button.active,#contactExperience .bf42-levels button.selected,#contactExperience #effectLevels .selected{background:#153f82!important;color:#fff!important;border-color:#153f82!important}
+ #contactExperience #contactStart,#contactExperience #contactCapture,#contactExperience .p52-primary{background:linear-gradient(115deg,#123b83,#0b65a5)!important;color:#fff!important;border-color:#225cac!important}
+ #contactExperience #contactStart:disabled,#contactExperience #contactCapture:disabled{opacity:.56!important}
  `;
  document.head.append(st);
 }
