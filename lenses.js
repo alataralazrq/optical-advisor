@@ -109,7 +109,7 @@ function getProducts(id){return rows.filter(p=>p.brand===id).map(p=>({...p}))}
 function getAllProducts(){return rows.map(p=>({...p}))}
 function getProduct(id){const p=rows.find(p=>p.id===id);return p?{...p}:null}
 function getCollections(id){const p=getProducts(id);return [...new Set(p.map(x=>x.collection).filter(Boolean))].map(name=>({name,count:p.filter(x=>x.collection===name).length,products:p.filter(x=>x.collection===name)}))}
-function getEffectLevels(){return [{id:"natural",name:"طبيعي",strength:.48},{id:"medium",name:"متوسط",strength:.72},{id:"vivid",name:"بارز",strength:.90}]}
+function getEffectLevels(){return [{id:"natural",name:"طبيعي",strength:.30},{id:"medium",name:"متوسط",strength:.72},{id:"vivid",name:"بارز",strength:.90}]}
 function sample(t,u,v){
  const a=clamp((Math.atan2(Math.abs(v),u)-Math.PI*.1)/(Math.PI*.8))*4;
  const r=clamp((Math.hypot(u,v)-.40)/.54)*4;
@@ -1283,6 +1283,8 @@ function init(){
 
  const open=C.open,approve=C.approve,home=C.home;
  C.open=function(...args){
+  // Contact-lens journey is offered only in the women's category.
+  if(A.state?.group!=="women")return;
   if(branch)return open.apply(this,args);
   const self=this;
   show(()=>open.apply(self,args));
@@ -1794,8 +1796,13 @@ function paint(ctx,e,p,s,cache,index){
   // Single composite, in perceptual luminance with chroma following the profile.
   // Linear-light luma mixing prevents muddy or black artificial borders.
   const tLum=clamp(.2126*color[0]+.7152*color[1]+.0722*color[2],0,255);
-  const Ynew=Math.sqrt((1-alpha)*l*l+alpha*tLum*tLum);
-  const chromaAlpha=clamp(alpha*(1+.07*smooth(8,55,catalogL-base)));
+  const photometric=Math.sqrt((1-alpha)*l*l+alpha*tLum*tLum);
+  // V72-N: at light/low coverage, prevent pale profiles from over-lightening dark irises.
+  // Fade smoothly back to the approved V72 composite at medium and above.
+  const naturalMix=1-smooth(.30,.72,s);
+  const subtleLight=naturalMix*.65*smooth(6,55,tLum-l);
+  const Ynew=mix(photometric,mix(l,tLum,alpha),subtleLight);
+  const chromaAlpha=clamp(alpha*(1+.07*smooth(8,55,catalogL-base))*(1-.08*naturalMix));
   for(let c=0;c<3;c++){
    const chroma=mix(src[i+c]-l,color[c]-tLum,chromaAlpha);
    out[i+c]=Math.round(clamp(Ynew+chroma,0,255));
@@ -1903,4 +1910,24 @@ L.createEyePreview=function(source,target,landmarks,padding=1.65){
   return result;
 };
 L.photoPolishVersion="1.0";
+L.naturalToneVersion="1.0";
+})();
+
+// Blue Frame: selected contact color follows the brand identity without changing lens profiles.
+(()=>{
+"use strict";
+function install(){
+ if(document.getElementById("bf54-contact-style"))return;
+ const st=document.createElement("style");st.id="bf54-contact-style";
+ st.textContent=`
+ #contactExperience #contactTryon .p52-color.active{border-color:#2261bc!important;background:#e9f2ff!important}
+ #contactExperience #contactTryon #contactSelected{background:linear-gradient(115deg,#123b83,#0b548d)!important;color:#fff!important}
+ #contactExperience #contactTryon #effectLevels .selected{background:#153f82!important;color:#fff!important;border-color:#153f82!important}
+ `;
+ document.head.append(st);
+}
+if(typeof document!=="undefined"&&document.getElementById){
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});
+ else install();
+}
 })();
