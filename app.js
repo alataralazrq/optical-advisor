@@ -81,6 +81,7 @@ const Advisor = (() => {
     fitX:null,fitY:null,
       eyeDistance:0,
     fitWidth:200,
+    measurementEyePx:0,measurementPD:null,
       baseWidth:200
   };
 
@@ -172,6 +173,7 @@ const Advisor = (() => {
     original.height = 1;
     displayPhoto.width=displayPhoto.height=1;polished=false;
     state.fitX=state.fitY=null;
+    resetMeasurement();
 
     if($('photo')){
       $('photo').width = 1;
@@ -643,6 +645,14 @@ const Advisor = (() => {
 
       const eyeWidth = distance(left,right);
       state.eyeDistance=eyeWidth;
+      // Only calibrated iris-centre distance; never use outer-eye fallback for mm.
+      const irises=[points[468],points[473]],nose=points[1];
+      const validIris=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>0&&p.x<1&&p.y>0&&p.y<1;
+      if(irises.every(validIris)&&validIris(nose)&&eyeWidth>16&&
+         Math.abs(irises[0].x-irises[1].x)*original.width>eyeWidth*.91&&
+         Math.abs(nose.x-(irises[0].x+irises[1].x)/2)<Math.abs(irises[0].x-irises[1].x)*.24){
+        state.measurementEyePx=eyeWidth;
+      }else state.measurementEyePx=0;
       const faceWidth = distance(points[234],points[454]);
       const target = .65 * faceWidth * .98 + .35 * eyeWidth / .49;
       state.baseWidth = Math.max(eyeWidth / .58,
@@ -1368,6 +1378,45 @@ const Advisor = (() => {
 
   }
 
+  function frameOptions(){
+    return {...state.design,x:state.x,y:state.y,width:state.baseWidth,
+      angle:state.angle,heightScale:1,eyeDistance:state.eyeDistance,
+      fitScale:state.fitWidth?state.baseWidth/state.fitWidth:1};
+  }
+  function selectedSize(){
+    const percent=Math.round(100*state.baseWidth/Math.max(1,state.fitWidth));
+    const result={percent,label:percent<98?'أصغر من التلقائي':percent>102?'أكبر من التلقائي':'المقاس التلقائي',calibrated:false};
+    if(!state.design||!state.measurementEyePx||!state.measurementPD)return result;
+    const g=FrameLibrary.measureFrame(frameOptions());
+    if(!g)return result;
+    const mm=state.measurementPD/state.measurementEyePx;
+    const width=g.frontWidthPx*mm;
+    if(!Number.isFinite(width)||width<65||width>230)return result;
+    result.calibrated=true;result.frontWidthMm=Math.round(width);
+    if(Number.isFinite(g.lensWidthPx)){
+      result.lensWidthMm=Math.round(g.lensWidthPx*mm);
+      result.bridgeWidthMm=Math.round(g.bridgeWidthPx*mm);
+      result.lensPairWidthMm=Math.round(g.lensPairWidthPx*mm);
+    }
+    return result;
+  }
+  function resetMeasurement(){
+    state.measurementPD=null;state.measurementEyePx=0;
+    if($('bf55PD'))$('bf55PD').value='';
+    if($('bf55MeasureDetails'))$('bf55MeasureDetails').open=false;
+  }
+  function updateSize(){
+    const size=selectedSize();
+    text('bf55SizeValue',size.label+' · '+size.percent+'%');
+    text('bf55ApproxWidth',size.calibrated?'عرض الواجهة التقريبي: '+size.frontWidthMm+' مم':'');
+    text('bf55Dimensions',size.calibrated&&size.lensWidthMm
+      ? 'العدسة '+size.lensWidthMm+' مم · الجسر '+size.bridgeWidthMm+' مم · امتداد العدستين '+size.lensPairWidthMm+' مم':'');
+    const field=$('bf55PD');
+    if(field)field.disabled=!state.measurementEyePx;
+    text('bf55MeasureHelp',state.measurementEyePx
+      ? 'أدخل المسافة المقاسة مسبقاً بين الحدقتين بواسطة البائع. المقاسات تقريبية لاستخدام التجربة فقط.'
+      : 'يتوفر المقاس النسبي؛ المعايرة تتطلب صورة أمامية واضحة للعينين.');
+  }
   function draw(){
 
     const canvas = $('photo');
@@ -1385,23 +1434,8 @@ const Advisor = (() => {
 
     if(!state.design) return;
 
-    FrameLibrary.draw(ctx,{
-
-      ...state.design,
-
-      x:state.x,
-
-      y:state.y,
-
-      width:state.baseWidth,
-
-      angle:state.angle,
-
-      heightScale:1,
-      eyeDistance:state.eyeDistance,
-      fitScale:state.fitWidth?state.baseWidth/state.fitWidth:1
-
-    });
+    FrameLibrary.draw(ctx,frameOptions());
+    updateSize();
 
   }
 
@@ -1481,6 +1515,8 @@ const Advisor = (() => {
 
         ? lens?.name||'أسود':'شفافة',
 
+      sizePreference:selectedSize(),
+
       virtual:true,
 
       stockVerified:false,
@@ -1509,8 +1545,16 @@ const Advisor = (() => {
         ['خامة الإطار',types[type]],
         ['الشكل',shapeName(d.shape)],
         ['لون الإطار',d.colorName],
-        ['لون العدسة',state.selection.lensColorName]
+        ['لون العدسة',state.selection.lensColorName],
+        ['المقاس المختار',state.selection.sizePreference.label+' · '+state.selection.sizePreference.percent+'%']
       ];
+      const size=state.selection.sizePreference;
+      if(size.calibrated){
+        rows.push(['عرض الواجهة (تقريبي)',size.frontWidthMm+' مم']);
+        if(size.lensWidthMm)rows.push(['عرض العدسة التقريبي',size.lensWidthMm+' مم'],
+          ['عرض الجسر التقريبي',size.bridgeWidthMm+' مم'],
+          ['امتداد العدستين',size.lensPairWidthMm+' مم']);
+      }
       rows.forEach(([label,value])=>{
         const cell=document.createElement('div');
         const sub=document.createElement('span');sub.textContent=label;
@@ -1521,7 +1565,9 @@ const Advisor = (() => {
       const icon=document.createElement('span');icon.className='bf5-camera-icon';icon.setAttribute('aria-hidden','true');
       const copy=document.createElement('strong');copy.textContent='صوّر اختيارك بجوالك واعرضه على البائع.';
       instruction.append(icon,copy);
-      const note=document.createElement('small');note.className='bf5-summary-note';note.textContent='يؤكد البائع توفر التصميم والمقاس الفعلي.';
+      const note=document.createElement('small');note.className='bf5-summary-note';note.textContent=size.calibrated
+        ? 'المقاسات تقديرية للتجربة فقط؛ يؤكد البائع التصميم والمقاس الفعلي.'
+        : 'لم تتم معايرة المقاس بالمليمتر؛ يؤكد البائع التصميم والمقاس الفعلي.';
       container.append(brand,headline,product,name,spec,instruction,note);
     }
 
@@ -1856,6 +1902,15 @@ const Advisor = (() => {
       #screen-tryon .stage{background:#0a2344!important;border-radius:20px!important;padding:6px!important;box-shadow:0 8px 26px #09264b22;overflow:hidden}
       #screen-tryon #photo{margin:0 auto!important;max-height:56dvh;max-width:100%;width:auto!important;height:auto!important;object-fit:contain;border-radius:14px}
       #screen-tryon #v33Fit{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px!important;margin:7px 0 0!important}
+      #screen-tryon #bf55SizeBox{grid-column:1/-1;background:#eaf3ff;color:#123b83;text-align:right;border-radius:11px;padding:8px 11px;font-size:12px;line-height:1.55}
+      #screen-tryon .bf55-size-label{display:inline-block;margin-inline-end:8px;color:#395c84;font-size:11px}
+      #screen-tryon #bf55SizeValue{font-weight:800;color:#103f89}
+      #screen-tryon #bf55ApproxWidth,#screen-tryon #bf55Dimensions{font-weight:600}
+      #screen-tryon #bf55MeasureDetails{margin-top:4px;border-top:1px solid #cbdcf3;padding-top:4px;color:#315780}
+      #screen-tryon #bf55MeasureDetails summary{cursor:pointer;font-size:11px;color:#153e80}
+      #screen-tryon #bf55MeasureDetails label{display:block;margin:5px 0 2px}
+      #screen-tryon #bf55PD{max-width:100%;width:100%;padding:6px;border:1px solid #bad0ed;border-radius:6px;background:#fff;color:#173d76;box-sizing:border-box}
+      #screen-tryon #bf55MeasureHelp{display:block;margin:3px 0;font-size:10.5px;line-height:1.5}
       #screen-tryon #v33Fit button{min-width:0!important;min-height:40px!important;width:100%!important;padding:6px 2px!important;font-size:13px!important;background:#f1f6ff!important;color:#123b83!important;border:1px solid #b7cbea!important;margin:0!important}
       #screen-tryon .position-controls{grid-template-columns:repeat(4,42px);grid-template-rows:42px;gap:5px;margin:5px auto}
       #screen-tryon .position-controls button:nth-child(1){grid-column:1;grid-row:1}
@@ -1879,7 +1934,7 @@ const Advisor = (() => {
       #screen-tryon .bf5-swatch-name{font-size:10px!important;line-height:1.3;text-align:center;white-space:normal;overflow-wrap:anywhere}
       #screen-tryon .bf5-expand-colors{background:transparent!important;color:#164bc5!important;border:0!important;font-weight:700;min-height:36px!important;padding:5px!important;margin:3px 0!important;box-shadow:none!important;font-size:12px!important;text-decoration:underline}
       #screen-tryon .frame-card img{display:block;width:100%!important;max-height:none!important;aspect-ratio:2/1!important;object-fit:contain;border-radius:9px;background:linear-gradient(145deg,#f7faff,#e2eaf5);filter:drop-shadow(0 3px 3px #23334e12)}
-      #screen-tryon .frame-card[data-frame-family="rimless"] img,#screen-tryon .frame-card[data-frame-family="metal"] img,#screen-tryon .frame-card[data-frame-family="half"] img{background:linear-gradient(145deg,#d0dbea,#edf3fa)}
+      #screen-tryon .frame-card[data-frame-family="rimless"] img,#screen-tryon .frame-card[data-frame-family="metal"] img,#screen-tryon .frame-card[data-frame-family="half"] img{background:linear-gradient(145deg,#b9c9dd,#e3edf8)}
       #screen-tryon .frame-card{box-shadow:0 4px 18px #143d6710;transition:transform .15s,border-color .15s}
       #screen-tryon .frame-card:active{transform:scale(.98)}
       #screen-tryon .frame-card strong{color:#123963!important;font-weight:700}
@@ -1924,6 +1979,23 @@ const Advisor = (() => {
       });
       fit.append(b);
     });
+    const sizeBox=document.createElement('div');sizeBox.id='bf55SizeBox';
+    const label=document.createElement('span');label.className='bf55-size-label';label.textContent='المقاس على صورتك';
+    const value=document.createElement('strong');value.id='bf55SizeValue';
+    const width=document.createElement('div');width.id='bf55ApproxWidth';
+    const dims=document.createElement('div');dims.id='bf55Dimensions';
+    const details=document.createElement('details');details.id='bf55MeasureDetails';
+    const summary=document.createElement('summary');summary.textContent='معايرة المقاس مع البائع (اختياري)';
+    const fieldLabel=document.createElement('label');fieldLabel.textContent='المسافة المقاسة بين الحدقتين (مم)';
+    fieldLabel.setAttribute('for','bf55PD');
+    const pd=document.createElement('input');pd.id='bf55PD';pd.type='number';pd.min='35';pd.max='85';pd.step='0.5';pd.inputMode='decimal';pd.placeholder='مم';
+    pd.oninput=()=>{
+      const n=Number(pd.value);
+      state.measurementPD=state.measurementEyePx&&pd.value!==''&&Number.isFinite(n)&&n>=35&&n<=85?n:null;
+      updateSize();
+    };
+    const help=document.createElement('small');help.id='bf55MeasureHelp';
+    details.append(summary,fieldLabel,pd,help);sizeBox.append(label,value,width,dims,details);fit.append(sizeBox);
     $('photo')?.insertAdjacentElement('afterend',fit);
 
     // No tap-to-position: photo scrolling cannot displace the frame.
