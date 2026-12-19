@@ -913,15 +913,20 @@ const FrameLibrary = (() => {
         // Preserve thin polished glass edges, nylon retention and clear silicone pads.
         if((m.frameType==='rimless'||m.frameType==='half')&&a<175&&neutral)continue;
         if(neutral&&l>185&&a<180)continue;
-        const q=plastic?.43+Math.min(1,l/120)*.80:.42+l/255*.90;
-        const shine=plastic?Math.pow(clamp01((l-88)/167),1.7)*100:Math.pow(clamp01((l-145)/110),1.4)*102;
+        // Preserve material contrast without bleaching thin metal or clear acetate.
+        const tone=clamp01(l/255);
+        const q=plastic?.40+Math.min(1,l/145)*.68:.34+tone*.82;
+        const shine=plastic?Math.pow(clamp01((l-88)/167),1.8)*78:Math.pow(clamp01((l-138)/117),1.5)*94;
         const x=(i/4)%w,y=Math.floor(i/4/w);
         const pattern=tortoise?(Math.sin(x*.041+Math.sin(y*.083)*2)*Math.cos(y*.053+Math.sin(x*.095)*2))*.50:0;
         for(let k=0;k<3;k++){
-          const tint=col[k]*(q+(tortoise?pattern:0)) + shine*(o.finish==='matte'?.55:1);
+          const tint=clear
+            ? col[k]*(.58+.33*tone)+25*Math.pow(tone,2)
+            : col[k]*(q+(tortoise?pattern:0)) + shine*(o.finish==='matte'?.55:1);
           p[i+k]=Math.max(0,Math.min(255,Math.round(tint)));
         }
-        if(clear)p[i+3]=Math.round(a*(.60+.25*clamp01(l/255)));
+        // More realistic translucency; keep the brighter polished edge visible.
+        if(clear)p[i+3]=Math.round(a*(.37+.43*Math.sqrt(tone)));
       }
       g.putImageData(pixels,0,0);
     }catch(e){return img;}
@@ -943,33 +948,33 @@ const FrameLibrary = (() => {
     const key=o.lensColor||(o.lens==='gradient'?'blackGradient':o.lens==='sun'?'black':o.lens);
     const lc=lensColors.find(v=>v.id===key)||lensColors[0];
     // Soft optical density and a faint neutral reflection instead of a flat opaque fill.
-    const g=ctx.createLinearGradient(0,0,0,h);
-    g.addColorStop(0,rgba(lc.value,.93));
-    g.addColorStop(.25,rgba(lc.value,lc.gradient?.84:.91));
-    g.addColorStop(.53,rgba(lc.value,lc.gradient?.55:.86));
-    g.addColorStop(1,rgba(lc.value,lc.gradient?.16:.81));
+    const ys=m.polygons.flatMap(poly=>poly.map(p=>p[1]*h));
+    const y0=Math.min(...ys),y1=Math.max(...ys);
+    const g=ctx.createLinearGradient(0,y0,0,Math.max(y0+1,y1));
+    g.addColorStop(0,rgba(lc.value,.94));
+    g.addColorStop(.24,rgba(lc.value,lc.gradient?.87:.92));
+    g.addColorStop(.58,rgba(lc.value,lc.gradient?.60:.87));
+    g.addColorStop(1,rgba(lc.value,lc.gradient?.26:.81));
     tracePhotoLenses(ctx,m,w,h);
     ctx.fillStyle=g;ctx.fill();
     ctx.save();ctx.clip();
     const sheen=ctx.createLinearGradient(0,0,w*.52,h*.92);
-    sheen.addColorStop(0,'rgba(240,249,255,.10)');
-    sheen.addColorStop(.30,'rgba(240,249,255,.035)');
-    sheen.addColorStop(.5,'rgba(240,249,255,.008)');
+    sheen.addColorStop(0,'rgba(240,249,255,.15)');
+    sheen.addColorStop(.23,'rgba(240,249,255,.10)');
+    sheen.addColorStop(.48,'rgba(240,249,255,.028)');
     sheen.addColorStop(1,'rgba(240,249,255,0)');
     ctx.fillStyle=sheen;ctx.fillRect(0,0,w,h);ctx.restore();
     if(m.frameType==='rimless'){
       tracePhotoLenses(ctx,m,w,h);
       ctx.lineWidth=Math.max(.42,w*.0015);
-      ctx.strokeStyle='rgba(205,220,236,.26)';ctx.stroke();
+      // Fine lens edge: a shaded contour plus a restrained highlight.
+      ctx.strokeStyle='rgba(68,81,96,.27)';ctx.stroke();
+      ctx.lineWidth=Math.max(.20,w*.0007);
+      ctx.strokeStyle='rgba(233,241,247,.28)';ctx.stroke();
     }
   }
-  function drawPhotoFrame(ctx,o){
-    const m=templateFor(o);
-    if(!m)return false;
-    loadPhoto(m);
-    const rec=pendingPhotos.get(m.id);
-    if(!rec?.loaded)return false;
-    const source=recolorPhoto(m,rec.img,o);
+  // Shared geometry: the measurement and renderer use precisely the same transform.
+  function photoGeometry(m,o){
     let width=Math.max(20,Number(o.width)||200);
     const anchor=m.eyeAnchors||[[.26,.43],[.74,.43]];
     const ax=(anchor[0][0]+anchor[1][0])/2,ay=(anchor[0][1]+anchor[1][1])/2;
@@ -980,6 +985,33 @@ const FrameLibrary = (() => {
     }
     const variant=Math.max(.80,Math.min(1.18,Number(o.proportion)||1));
     const height=width*m.height/m.width*variant*(Number(o.heightScale)||1);
+    return {width,height,ax,ay};
+  }
+  function measureFrame(o={}){
+    const m=templateFor(o);
+    if(!m||!pendingPhotos.get(m.id)?.loaded)return null;
+    const {width}=photoGeometry(m,o);
+    const result={modelId:m.id,frontWidthPx:width};
+    const boxes=(m.polygons||[]).filter(p=>p.length>=3).map(poly=>{
+      const xs=poly.map(point=>point[0]*width);
+      return [Math.min(...xs),Math.max(...xs)];
+    }).sort((a,b)=>a[0]-b[0]);
+    if(boxes.length===2&&boxes[0][1]<boxes[1][0]){
+      const [a,b]=boxes;
+      result.lensWidthPx=((a[1]-a[0])+(b[1]-b[0]))/2;
+      result.bridgeWidthPx=b[0]-a[1];
+      result.lensPairWidthPx=b[1]-a[0];
+    }
+    return result;
+  }
+  function drawPhotoFrame(ctx,o){
+    const m=templateFor(o);
+    if(!m)return false;
+    loadPhoto(m);
+    const rec=pendingPhotos.get(m.id);
+    if(!rec?.loaded)return false;
+    const source=recolorPhoto(m,rec.img,o);
+    const {width,height,ax,ay}=photoGeometry(m,o);
     ctx.save();ctx.translate(Number(o.x)||0,Number(o.y)||0);ctx.rotate(Number(o.angle)||0);
     ctx.translate(-ax*width,-ay*height);
     if(!m.photoTint)paintTint(ctx,m,width,height,o);
@@ -1598,7 +1630,8 @@ const FrameLibrary = (() => {
     supportsPhoto,
     photoCount:photoData.models.length,
     photoFamilyCount:Object.keys(photoTemplates).length,
-    version:"5.4",
+    version:"5.5",
+    measureFrame,
     draw
   };
 
