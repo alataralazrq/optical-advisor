@@ -944,7 +944,26 @@ const FrameLibrary = (() => {
     }
   }
   function paintTint(ctx,m,w,h,o){
-    if(!m.polygons?.length || !o.lens || o.lens==='clear')return;
+    if(!m.polygons?.length)return;
+    if(!o.lens||o.lens==='clear'){
+      // Clear rimless glass has a polished lens edge, not a conventional frame.
+      // Preserve the photograph's hardware; keep the extra edge very faint.
+      if(m.frameType==='rimless'){
+        ctx.save();tracePhotoLenses(ctx,m,w,h);
+        ctx.lineWidth=Math.max(.30,w*.0014);
+        ctx.strokeStyle='rgba(58,79,97,.14)';ctx.stroke();
+        ctx.lineWidth=Math.max(.16,w*.0006);
+        ctx.strokeStyle='rgba(235,245,255,.20)';ctx.stroke();
+        ctx.clip();
+        const glass=ctx.createLinearGradient(0,0,w*.9,h);
+        glass.addColorStop(0,'rgba(229,244,255,.045)');
+        glass.addColorStop(.35,'rgba(229,244,255,.012)');
+        glass.addColorStop(.68,'rgba(229,244,255,0)');
+        glass.addColorStop(1,'rgba(229,244,255,0)');
+        ctx.fillStyle=glass;ctx.fillRect(0,0,w,h);ctx.restore();
+      }
+      return;
+    }
     const key=o.lensColor||(o.lens==='gradient'?'blackGradient':o.lens==='sun'?'black':o.lens);
     const lc=lensColors.find(v=>v.id===key)||lensColors[0];
     // Soft optical density and a faint neutral reflection instead of a flat opaque fill.
@@ -956,13 +975,18 @@ const FrameLibrary = (() => {
     g.addColorStop(.58,rgba(lc.value,lc.gradient?.60:.87));
     g.addColorStop(1,rgba(lc.value,lc.gradient?.26:.81));
     tracePhotoLenses(ctx,m,w,h);
-    ctx.fillStyle=g;ctx.fill();
+    // Transmitted light is multiplicative: preserve the customer's existing
+    // eye/skin shadows and texture instead of painting a flat grey rectangle.
+    // On transparent product previews the same gradient keeps its original tone.
+    ctx.save();ctx.globalCompositeOperation='multiply';
+    ctx.fillStyle=g;ctx.fill();ctx.restore();
     ctx.save();ctx.clip();
     const sheen=ctx.createLinearGradient(0,0,w*.52,h*.92);
-    sheen.addColorStop(0,'rgba(240,249,255,.15)');
-    sheen.addColorStop(.23,'rgba(240,249,255,.10)');
-    sheen.addColorStop(.48,'rgba(240,249,255,.028)');
-    sheen.addColorStop(1,'rgba(240,249,255,0)');
+    sheen.addColorStop(0,'rgba(224,236,250,.20)');
+    sheen.addColorStop(.18,'rgba(239,248,255,.14)');
+    sheen.addColorStop(.40,'rgba(235,246,255,.055)');
+    sheen.addColorStop(.70,'rgba(235,246,255,.008)');
+    sheen.addColorStop(1,'rgba(235,246,255,0)');
     ctx.fillStyle=sheen;ctx.fillRect(0,0,w,h);ctx.restore();
     if(m.frameType==='rimless'){
       tracePhotoLenses(ctx,m,w,h);
@@ -986,23 +1010,6 @@ const FrameLibrary = (() => {
     const variant=Math.max(.80,Math.min(1.18,Number(o.proportion)||1));
     const height=width*m.height/m.width*variant*(Number(o.heightScale)||1);
     return {width,height,ax,ay};
-  }
-  function measureFrame(o={}){
-    const m=templateFor(o);
-    if(!m||!pendingPhotos.get(m.id)?.loaded)return null;
-    const {width}=photoGeometry(m,o);
-    const result={modelId:m.id,frontWidthPx:width};
-    const boxes=(m.polygons||[]).filter(p=>p.length>=3).map(poly=>{
-      const xs=poly.map(point=>point[0]*width);
-      return [Math.min(...xs),Math.max(...xs)];
-    }).sort((a,b)=>a[0]-b[0]);
-    if(boxes.length===2&&boxes[0][1]<boxes[1][0]){
-      const [a,b]=boxes;
-      result.lensWidthPx=((a[1]-a[0])+(b[1]-b[0]))/2;
-      result.bridgeWidthPx=b[0]-a[1];
-      result.lensPairWidthPx=b[1]-a[0];
-    }
-    return result;
   }
   function drawPhotoFrame(ctx,o){
     const m=templateFor(o);
@@ -1630,8 +1637,7 @@ const FrameLibrary = (() => {
     supportsPhoto,
     photoCount:photoData.models.length,
     photoFamilyCount:Object.keys(photoTemplates).length,
-    version:"5.5",
-    measureFrame,
+    version:"5.6",
     draw
   };
 
