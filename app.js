@@ -248,15 +248,17 @@ const Advisor = (() => {
 
     container.replaceChildren();
     const child=['boys','girls'].includes(state.group);
-    visible('contactCategory',!child);
+    const noContact=state.group!=='women';
+    visible('contactCategory',!noContact);
     $('screen-category')?.classList.toggle('bf52-child',child);
+    $('screen-category')?.classList.toggle('bf53-no-contact',noContact);
 
     text(
       'catalogStatus',
       'اختر نوع النظارة التي ترغب في تجربتها'
     );
 
-    categories.filter(c=>!['boys','girls'].includes(state.group)||c.id==='optical').forEach(category=>{
+    categories.forEach(category=>{
 
       const b = document.createElement('button');
 
@@ -271,7 +273,8 @@ const Advisor = (() => {
       img.className='bf5-category-photo'+(state.group==='women'?' bf52-women-photo':'');
       img.alt='';
       const file=category.id==='sun'?(state.group==='women'?'bf-sun-03':'bf-sun-01'):(state.group==='women'?'bf-lib-plastic-butterfly':state.group==='girls'?'bf-kid-02':state.group==='boys'?'bf-kid-01':'bf-opt-01');
-      img.src='assets/frames/'+file+'.png';
+      img.src=category.id==='sun'&&child?FrameLibrary.categoryPhoto(state.group):'assets/frames/'+file+'.png';
+      if(category.id==='sun'&&state.group==='women')img.src=FrameLibrary.categoryPhoto('women')||img.src;
       b.append(img,title);
 
       b.onclick = ()=>chooseCategory(category.id);
@@ -283,7 +286,7 @@ const Advisor = (() => {
 
   function chooseCategory(category){
 
-    if(!categories.some(c=>c.id===category)||(['boys','girls'].includes(state.group)&&category==='sun')){
+    if(!categories.some(c=>c.id===category)){
       return;
     }
 
@@ -708,14 +711,15 @@ const Advisor = (() => {
   function palette(type){
     const all=FrameLibrary.getColors(type,state.group,state.category);
     const women=state.group==='women',child=['boys','girls'].includes(state.group);
-    const premium=child?['#151515','#192D49','#DDB0B9','#A99AB9','#426C9C','#E4E4E0','#C1C5CA','#92999E']:
-      type==='plastic'?(women?['#151515','#704126','#DDB0B9','#E4E4E0','#503126','#92999E','#D6BC98','#702238']:['#151515','#704126','#192D49','#92999E','#503126','#E4E4E0','#666B48','#426C9C']):
-      (women?['#C7A052','#C48F82','#C1C5CA','#151515','#60666C','#192D49','#AF965F','#92724F']:['#151515','#60666C','#C1C5CA','#C7A052','#192D49','#92724F','#AF965F','#C48F82']);
+    const premium=child?(state.group==='girls'?['#DDB0B9','#A99AB9','#151515','#E4E4E0','#C1C5CA','#426C9C']:['#192D49','#151515','#426C9C','#92999E','#C1C5CA','#E4E4E0']):
+      type==='plastic'?(women?['#151515','#704126','#DDB0B9','#E4E4E0','#D6BC98','#503126']:['#151515','#704126','#192D49','#92999E','#503126','#E4E4E0']):
+      (women?['#C7A052','#C48F82','#C1C5CA','#151515','#60666C','#AF965F']:['#151515','#60666C','#C1C5CA','#C7A052','#92724F','#192D49']);
     const list=premium.map(value=>all.find(c=>c.value===value)).filter(Boolean);
-    return (list.length?list:all.slice(0,8)).map(c=>({...c,colorId:c.value}));
+    return (list.length?list:all.slice(0,6)).map(c=>({...c,colorId:c.value}));
   }
 
   function lensPalette(design=state.design){
+    if(design?.fixedPhoto)return FrameLibrary.lensColors.filter(c=>c.id===design.lensColor);
     const type=design?getFrameType(design):state.frameType;
     const colors=FrameLibrary.getLensColors(state.group,type);
     // Sport uses its existing photographed blue-gray tint; avoid falsely recoloring an opaque asset.
@@ -731,6 +735,7 @@ const Advisor = (() => {
   function prepareDesign(model){
 
     const d = {...model};
+    if(d.fixedPhoto){d.colorId=d.color;d.lens='sun';return d;}
 
     const colors = d.shape==='sport' ? palette(getFrameType(d)).filter(c=>c.value.toLowerCase()==='#151515') : palette(getFrameType(d));
 
@@ -791,6 +796,7 @@ const Advisor = (() => {
     b.type = 'button';
 
     b.className = 'frame-card';
+    b.setAttribute('data-frame-family',getFrameType(model));
 
     b.style.cssText =
 
@@ -801,15 +807,23 @@ const Advisor = (() => {
 
     const img = document.createElement('img');
 
-    img.src = FrameLibrary.createPreview(model);
-    FrameLibrary.imageReady(model).then(photo=>{if(photo&&img.isConnected)img.src=FrameLibrary.createPreview(model);});
-
-    img.alt = label;
+    const ready=FrameLibrary.createPhotoPreview(model);
+    img.alt=ready?label:'جاري تحميل صورة النظارة';
+    if(ready)img.src=ready;
+    else{
+      b.disabled=true;
+      FrameLibrary.imageReady(model).then(photo=>{
+        if(!img.isConnected)return;
+        const src=photo?FrameLibrary.createPhotoPreview(model):'';
+        if(src){img.src=src;img.alt=label;b.disabled=false;}
+        else img.alt='الصورة غير متاحة';
+      });
+    }
 
     img.style.cssText =
 
       'width:100%;height:auto;'+
-      'aspect-ratio:12/7;object-fit:contain;';
+      'aspect-ratio:2/1;object-fit:contain;';
 
     const title = document.createElement('strong');
 
@@ -838,7 +852,7 @@ const Advisor = (() => {
       ? ['catEye','butterfly','oval','square','oversized','rectangle','round','aviator']
       : ['square','rectangle','wayfarer','aviator','navigator','oval','round','panto'];
     const order=[...new Set(state.group==='women'?[...preferred.filter(s=>common.includes(s)),...common,...preferred]:[...preferred,...common])];
-    const rank=d=>{const n=order.indexOf(d.shape);return n<0?100:n;};
+    const rank=d=>{if(d.fixedPhoto)return -1;const n=order.indexOf(d.shape);return n<0?100:n;};
     return [...models].sort((a,b)=>rank(a)-rank(b));
   }
 
@@ -885,6 +899,7 @@ const Advisor = (() => {
     const families=familyOrder.filter(type=>models.some(d=>getFrameType(d)===type));
     if(state.recommendationType&&!families.includes(state.recommendationType))state.recommendationType='';
     const filters=document.createElement('div');filters.className='bf51-family-filters';
+    filters.style.gridTemplateColumns='repeat('+Math.max(1,families.length)+',minmax(0,1fr))';
     for(const type of ['',...families]){
       const b=optionButton(type?familyLabel(type):'مختارات لك',()=>{
         state.recommendationType=type;
@@ -1106,14 +1121,15 @@ const Advisor = (() => {
       const h=document.createElement('h3');h.textContent=label;
       const current=document.createElement('span');current.className='bf5-current';current.textContent=items.find(c=>(key==='color'?c.value:c.id)===selection)?.name||'';
       const head=document.createElement('div');head.className='bf5-color-heading';head.append(h,current);
-      const grid=document.createElement('div');grid.className='bf5-swatch-grid'+(key==='color'?' bf52-frame-swatches':'');
+      const grid=document.createElement('div');grid.className='bf5-swatch-grid'+(key==='color'?' bf52-frame-swatches':' bf54-lens-swatches');
+      if(key==='lensColor')grid.style.gridTemplateColumns='repeat('+Math.max(1,Math.min(items.length,5))+',minmax(0,1fr))';
       section.append(head,grid);
       const apply=c=>selectDesign({...d,[key]:key==='color'?c.value:c.id},{stay:true});
       items.forEach(c=>grid.append(makeSwatch(c,(key==='color'?c.value:c.id)===selection,()=>apply(c))));
       panel.append(section);
       return section;
     };
-    const all=d.shape==='sport'?palette(type).filter(c=>c.value.toLowerCase()==='#151515'):palette(type);
+    const all=d.fixedPhoto?[{name:d.colorName,value:d.color,colorId:d.color}]:d.shape==='sport'?palette(type).filter(c=>c.value.toLowerCase()==='#151515'):palette(type);
     const shortlist=all.slice(0,4);
     const current=all.find(c=>c.value===d.color);
     if(current&&!shortlist.some(c=>c.value===current.value))shortlist[shortlist.length-1]=current;
@@ -1158,7 +1174,7 @@ const Advisor = (() => {
     const cards=document.createElement('div');
     cards.className='bf51-option-cards';panel.append(cards);
     addPagedCards(cards,models,d=>{
-      const model=prepareDesign({...d,color:previous.color,lensColor:previous.lensColor});
+      const model=prepareDesign(d.fixedPhoto||kind!=='model'?d:{...d,color:previous.color,lensColor:previous.lensColor});
       const label=kind==='type'?familyLabel(getFrameType(model)):kind==='model'?d.name:shapeName(d.shape);
       const card=makeCard(model,label,()=>selectDesign(model));
       if(kind==='type'?getFrameType(model)===type:kind==='model'?d.id===previous.id:d.shape===previous.shape)card.classList.add('bf5-active-card');
@@ -1171,6 +1187,7 @@ const Advisor = (() => {
   function customize(key,value){
 
     if(!state.design) return;
+    if(state.design.fixedPhoto&&['color','lensColor'].includes(key))return;
 
     if(key==='color'){
 
@@ -1204,7 +1221,7 @@ const Advisor = (() => {
 
       if(model){
 
-        selectDesign({
+        selectDesign(model.fixedPhoto?model:{
 
           ...model,
 
@@ -1238,7 +1255,7 @@ const Advisor = (() => {
     if(!types[type])return;
     if(state.design){
       const model=familyRepresentative(availableDesigns(),type,state.design.shape);
-      if(model)selectDesign({...model,color:state.design.color,lensColor:state.design.lensColor});
+      if(model)selectDesign(model.fixedPhoto?model:{...model,color:state.design.color,lensColor:state.design.lensColor});
     }else{
       state.recommendationType=type;
       showRecommendations();
@@ -1480,8 +1497,9 @@ const Advisor = (() => {
       const brand=document.createElement('div');brand.className='bf5-brand';brand.textContent='THE BLUE FRAME';
       const headline=document.createElement('h2');headline.className='bf5-summary-title';headline.textContent='اختيار يليق بأناقتك';
       const product=document.createElement('div');product.className='bf5-summary-product';
-      const img=document.createElement('img');img.alt='النظارة المختارة';img.src=FrameLibrary.createPreview(d);
-      FrameLibrary.imageReady(d).then(photo=>{if(photo&&img.isConnected)img.src=FrameLibrary.createPreview(d);});
+      const img=document.createElement('img');img.alt='النظارة المختارة';
+      const preview=FrameLibrary.createPhotoPreview(d);if(preview)img.src=preview;
+      else FrameLibrary.imageReady(d).then(photo=>{if(photo&&img.isConnected)img.src=FrameLibrary.createPhotoPreview(d);});
       product.append(img);
       const name=document.createElement('h3');name.className='bf5-summary-name';name.textContent=d.name;
       const spec=document.createElement('div');spec.className='bf5-summary-spec';
@@ -1821,11 +1839,15 @@ const Advisor = (() => {
     const privacy=document.querySelector('#screen-summary .privacy-panel');if(privacy)privacy.style.display='none';
     const style=document.createElement('style');
     style.textContent=`
-      #screen-category.bf52-child #contactCategory{display:none!important}
-      #screen-category.bf52-child .unified-categories{grid-template-columns:minmax(0,1fr)!important;max-width:340px;margin:14px auto}
+      #screen-category.bf53-no-contact #contactCategory{display:none!important}
+      #screen-category .unified-categories{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+      #screen-category #contactCategory .category-card{grid-column:1/-1;min-height:92px!important;display:grid!important;grid-template-columns:54px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:3px 12px;text-align:right;padding:12px 18px!important;background:linear-gradient(130deg,#e4efff,#fff)!important;border:1px solid #c5d9f3!important}
+      #screen-category #contactCategory .feature-icon{grid-column:1;grid-row:1/3;font-size:32px!important;margin:0!important;text-align:center}
+      #screen-category #contactCategory h2{grid-column:2;grid-row:1;font-size:18px!important;margin:0!important;color:#153b76!important}
+      #screen-category #contactCategory p{grid-column:2;grid-row:2;font-size:13px!important;line-height:1.4;margin:0!important;color:#36557b!important}
       #screen-category #categoryList .category-card{background:linear-gradient(150deg,#fff,#eaf3ff);border:1px solid #d3e1f7;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;box-shadow:0 5px 14px #153e7212}
       #screen-category #categoryList .bf5-category-photo{display:block;width:100%;max-width:180px;height:54px;object-fit:contain}
-      #screen-category #categoryList .bf52-women-photo{height:78px;max-width:220px;filter:drop-shadow(0 4px 4px #102f5a1a)}
+      #screen-category #categoryList .bf52-women-photo{height:94px;max-width:245px;filter:drop-shadow(0 5px 5px #102f5a24)}
       #screen-category #categoryList .category-card strong{line-height:1.45;font-size:clamp(12px,2.8vw,18px)!important}
       #screen-tryon{--bf-navy:#09264b;--bf-blue:#164bc5;--bf-light:#e8f1ff}
       #screen-tryon .analysis-panel{background:linear-gradient(135deg,#eff6ff,#fff);border:1px solid #dce8f7;padding:10px 12px;margin:8px 0}
@@ -1856,11 +1878,14 @@ const Advisor = (() => {
       #screen-tryon .bf5-swatch[aria-pressed="true"] .bf5-chip{outline:2px solid #164bc5;outline-offset:2px}
       #screen-tryon .bf5-swatch-name{font-size:10px!important;line-height:1.3;text-align:center;white-space:normal;overflow-wrap:anywhere}
       #screen-tryon .bf5-expand-colors{background:transparent!important;color:#164bc5!important;border:0!important;font-weight:700;min-height:36px!important;padding:5px!important;margin:3px 0!important;box-shadow:none!important;font-size:12px!important;text-decoration:underline}
+      #screen-tryon .frame-card img{display:block;width:100%!important;max-height:none!important;aspect-ratio:2/1!important;object-fit:contain;border-radius:9px;background:linear-gradient(145deg,#f7faff,#e2eaf5);filter:drop-shadow(0 3px 3px #23334e12)}
+      #screen-tryon .frame-card[data-frame-family="rimless"] img,#screen-tryon .frame-card[data-frame-family="metal"] img,#screen-tryon .frame-card[data-frame-family="half"] img{background:linear-gradient(145deg,#d0dbea,#edf3fa)}
       #screen-tryon .frame-card{box-shadow:0 4px 18px #143d6710;transition:transform .15s,border-color .15s}
       #screen-tryon .frame-card:active{transform:scale(.98)}
       #screen-tryon .frame-card strong{color:#123963!important;font-weight:700}
-      #screen-tryon .bf51-family-filters{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 5px}
-      #screen-tryon .bf51-family-filter{width:auto!important;flex:1 1 auto;min-height:39px!important;margin:0!important;font-size:12px!important;padding:8px 9px!important;border-color:#c9daf4!important;background:#f0f6ff!important;color:#123b83!important}
+      #screen-tryon .bf51-family-filters{grid-column:1/-1;display:grid;gap:6px;margin:0 0 5px}
+      #screen-tryon .bf51-family-filter:first-child{grid-column:1/-1}
+      #screen-tryon .bf51-family-filter{width:100%!important;min-width:0!important;min-height:39px!important;margin:0!important;font-size:12px!important;padding:8px 2px!important;border-color:#c9daf4!important;background:#f0f6ff!important;color:#123b83!important}
       #screen-tryon .bf51-family-filter[aria-pressed="true"]{color:white!important;background:#164bc5!important;border-color:#164bc5!important}
       #screen-tryon .bf51-option-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1;gap:8px}
       #screen-tryon .bf5-recommended,#screen-tryon .bf5-active-card{border:2px solid #739ee6!important;background:linear-gradient(150deg,#fff,#f1f6ff)!important}
